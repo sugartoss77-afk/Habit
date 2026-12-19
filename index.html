@@ -931,43 +931,28 @@ function setPageClasses(i){
   document.body.classList.toggle('on-mood', i===1);
   const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', THEME[i]);
 }
-let actx = null;
-// 종이 넘기는 소리 합성: ctx(AudioContext/OfflineAudioContext), dest, o(옵션), rnd(난수)
-function paperRustle(ctx, dest, o, rnd){
-  rnd = rnd || Math.random;
-  const sr=ctx.sampleRate, dur=o.dur, len=Math.floor(sr*dur), buf=ctx.createBuffer(1,len,sr), d=buf.getChannelData(0);
-  // 알갱이(사-라-락): 앞은 성기게, 뒤로 갈수록 촘촘하고 약하게
-  const grains=[]; let t=o.start||0.03;
-  for(let k=0;k<o.grains;k++){ grains.push({t, a:(.55+.45*rnd())*Math.pow(o.fall,k), w:o.gw*(.7+.6*rnd())}); t+=o.gap*(.65+.7*rnd())*Math.pow(o.accel,k); if(t>dur*.85) break; }
-  let b1=0,b2=0;
-  for(let i=0;i<len;i++){
-    const s=i/sr, x=s/dur;
-    const w=rnd()*2-1; b1=.86*b1+.14*w; b2=.55*b2+.45*w;          // 부드러운(분홍빛) 잡음
-    const n=b1*o.soft + b2*(1-o.soft);
-    let g=o.floor;
-    for(const q of grains){ const z=(s-q.t)/q.w; if(z>-3&&z<3) g+=q.a*Math.exp(-z*z*.5); }
-    const env=Math.min(1,s/o.att)*Math.pow(1-x,o.tail);
-    d[i]=n*g*env;
-  }
-  const src=ctx.createBufferSource(); src.buffer=buf;
-  const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=o.hp;
-  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=.5;
-  const t0=ctx.currentTime; lp.frequency.setValueAtTime(o.lp0,t0); lp.frequency.exponentialRampToValueAtTime(o.lp1,t0+dur);
-  const g=ctx.createGain(); g.gain.value=o.gain;
-  src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(dest); src.start(t0);
+let actx = null, flipBuf = null, flipLoading = null;
+// 종이 넘김 소리: SFX Kit by Wyzowl "Flip, slow" (CC0 1.0, 출처 표시 의무 없음). 앱 안에 넣어 두어 인터넷 없이도 남
+const FLIP_MP3 = 'data:audio/mpeg;base64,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';
+function loadFlip(){
+  if(flipBuf || flipLoading) return flipLoading;
+  const raw=atob(FLIP_MP3.split(',')[1]), u=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) u[i]=raw.charCodeAt(i);
+  flipLoading = new Promise((ok,no)=>actx.decodeAudioData(u.buffer, ok, no)).then(b=>{ flipBuf=b; return b; }).catch(()=>{ flipLoading=null; return null; });
+  return flipLoading;
 }
-const RUSTLE = {
-  A:{dur:.5, grains:9, start:.03, gap:.05, accel:.9, fall:.9, gw:.012, floor:.3, att:.05, tail:1.6, soft:.65, hp:280, lp0:3200, lp1:1300, gain:.3},
-  B:{dur:.34,grains:5, start:.02, gap:.045,accel:.85,fall:.85,gw:.01,  floor:.25,att:.03, tail:1.8, soft:.5,  hp:400, lp0:4200, lp1:2000, gain:.3},
-  C:{dur:.6, grains:7, start:.05, gap:.07, accel:.92,fall:.88,gw:.02,  floor:.45,att:.09, tail:1.4, soft:.8,  hp:180, lp0:2000, lp1:800,  gain:.26},
-};
-const RUSTLE_PICK = 'A';
+function playFlip(){
+  if(!flipBuf) return;
+  const src=actx.createBufferSource(); src.buffer=flipBuf;
+  const g=actx.createGain(); g.gain.value=.8;
+  src.connect(g); g.connect(actx.destination); src.start();
+}
 function flipSound(){
   if(!settings.sound) return;
   try{
     const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
     actx = actx || new AC(); if(actx.state==='suspended') actx.resume();
-    paperRustle(actx, actx.destination, RUSTLE[RUSTLE_PICK]);
+    if(flipBuf) playFlip(); else { const p=loadFlip(); if(p) p.then(b=>{ if(b) playFlip(); }); }
   }catch(e){}
 }
 // top: 위에서 움직이는 장, under: 밑에 깔린 장. 앞으로(→감정)는 현재 장이 왼쪽으로 넘어가고, 뒤로(→습관)는 앞 장이 왼쪽에서 덮어옴
@@ -1458,6 +1443,7 @@ function menuSheet(){
     <div class="note">습관은 습관 기록장에서 이름을 눌러 고치고, '＋ 습관 추가'로 만들어요.</div>
     <div class="mgrp">페이지 넘김</div>
     <button class="tgl" data-act="tsound"><i>${settings.sound?'✓':''}</i>넘길 때 종이 소리</button>
+    <p class="note" style="margin:2px 0 6px;font-size:14px;color:var(--ink-soft)">종이 소리: SFX Kit by Wyzowl (CC0)</p>
     <button class="tgl" data-act="tanim"><i>${settings.anim?'✓':''}</i>넘길 때 움직임(애니메이션)</button>
     <div class="mgrp">백업과 내보내기</div>
     <button class="mi" data-act="backup"><span class="ic">⤓</span><span>전체 백업하기<small>모든 기록과 설정을 .json 파일 하나로 · 복원할 때 써요</small></span></button>
