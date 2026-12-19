@@ -55,7 +55,7 @@ h1{font-size:40px;margin:4px 0 2px} h2{font-size:32px;margin:34px 0 4px;border-b
 <b>빈 칸 = 미기록</b>, <b>베이지 칸 = 보통(중립)</b>입니다. 이 둘이 잘 구별되는지 꼭 봐 주세요. 기분 기복·수면·컨디션 색은 이번 시안에선 <u>임시 색</u>이에요.</div>
 
 <div class="ctl" id="palCtl"><b>기분 색상:</b></div>
-<h2>① 배경색 비교 <span class="small">— 위에서 고른 기분 색상으로 7가지 속지를 나란히</span></h2>
+<h2>① 배경색 비교 <span class="small">— 위에서 고른 기분 색상으로 밝은 속지 후보 5가지 + 이전 추천색 비교</span></h2>
 <div class="grid" id="bgGrid"></div>
 
 <div class="ctl" id="bgCtl" style="margin-top:30px"><b>배경색:</b></div>
@@ -66,13 +66,12 @@ h1{font-size:40px;margin:4px 0 2px} h2{font-size:32px;margin:34px 0 4px;border-b
 </div>
 <script>
 const BGS=[
- {k:'lav',name:'라벤더 밀크',c:'#F3EBF2',tape:'196,170,198',line:'#DDD0DB'},
- {k:'sage',name:'세이지 크림',c:'#EDF1E5',tape:'170,192,150',line:'#D3DBC6'},
- {k:'rose',name:'더스티 로즈',c:'#F5E8E5',tape:'214,168,158',line:'#E2CFCA'},
- {k:'blue',name:'블루 미스트',c:'#E8EFF4',tape:'158,184,206',line:'#CFDBE4'},
- {k:'peach',name:'피치 크림',c:'#F9EDE0',tape:'222,182,142',line:'#E8D6C2'},
- {k:'oat',name:'오트밀 베이지',c:'#F1ECE3',tape:'192,176,150',line:'#DED5C6'},
- {k:'fog',name:'새벽 안개 (추가 제안)',c:'#ECEBEF',tape:'170,166,186',line:'#D7D5DD'}
+ {k:'lavp',name:'라벤더 페이퍼',c:'#F8F4FC',tape:'190,170,215',line:'#E4DCEE',L:'0.92'},
+ {k:'skyp',name:'스카이 페이퍼',c:'#F2F7FC',tape:'160,190,220',line:'#D9E4EF',L:'0.92'},
+ {k:'mintp',name:'민트 페이퍼',c:'#F1F9F4',tape:'150,200,175',line:'#D6E8DD',L:'0.93'},
+ {k:'rosep',name:'벚꽃 페이퍼',c:'#FDF4F3',tape:'225,170,165',line:'#F0DAD7',L:'0.92'},
+ {k:'pearl',name:'펄 화이트',c:'#F8F7F4',tape:'185,178,165',line:'#E4E1DA',L:'0.93'},
+ {k:'fog',name:'(이전 추천) 새벽 안개',c:'#ECEBEF',tape:'170,166,186',line:'#D7D5DD',L:'0.84'}
 ];
 const PALS=[
  {k:'A',name:'A안 · 차가움→따뜻함',c:['#7185A5','#B0BED2','#D9D5CB','#F0D69B','#F2B65F']},
@@ -89,7 +88,7 @@ const MOOD=[3,4,4,null,3,2,2,1,2,null,3,3,4,5,4,4,null,3,3];
 const FL  =[1,1,2,null,2,3,2,2,1,null,1,1,2,1,1,2,null,1,1];
 const SL  =[2,3,2,1,2,1,1,1,2,null,2,3,3,3,2,3,null,2,2];
 const BD  =[2,3,3,null,2,1,1,1,2,null,2,2,3,3,3,2,null,2,3];
-let curBg='fog', curPal='D';
+let curBg='lavp', curPal='D';
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0}
 function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
@@ -120,14 +119,14 @@ function page(bg,pal,full){
   const strip=`<div class="small" style="margin-top:2px">한 달 흐름 띠 (기분)</div><div class="strip">${MOOD.map((v,i)=>v?`<i>${hlSVG(hash('st'+i),pal.c[v-1],'')}</i>`:`<i class="none"></i>`).join('')}${'<i></i>'.repeat(12)}</div>`;
   return `<div class="page" style="background-color:${bg.c}">${head}${body}${full?'':strip}</div>`}
 function habitRef(){const ON=[1,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0,1,1,1];const v=ON.map(x=>x?1:null);
-  return `<div><div class="cap"><b>참고: 기존 습관 기록장</b> #FFF7DC</div><div class="page" style="background-color:#FFF7DC"><div class="top"><div class="title"><i class="tape" style="background:repeating-linear-gradient(90deg,rgba(214,196,150,.55) 0 6px,rgba(224,208,166,.55) 6px 12px)"></i><small>HABIT LEDGER</small><h3>습관 기록장</h3></div><div class="dots"><i class="on"></i><i></i></div></div><div class="mon">12월<span>2026년 · 31일</span></div>
+  return `<div><div class="cap"><b>참고: 기존 습관 기록장</b> #FFF7DC · 밝기 0.93</div><div class="page" style="background-color:#FFF7DC"><div class="top"><div class="title"><i class="tape" style="background:repeating-linear-gradient(90deg,rgba(214,196,150,.55) 0 6px,rgba(224,208,166,.55) 6px 12px)"></i><small>HABIT LEDGER</small><h3>습관 기록장</h3></div><div class="dots"><i class="on"></i><i></i></div></div><div class="mon">12월<span>2026년 · 31일</span></div>
   <div class="hcard"><div class="hname">Headache<span>예시</span></div>${grid([null,null,1,null,null,null,1,1,null,null,null,null,null,null,null,null,null,1,null],['#E6BCBA'],'hh')}</div>
   <div class="hcard"><div class="hname">물 2리터<span>예시</span></div>${grid(v,['#B8CEE2'],'hw')}</div></div></div>`}
 function render(){
   const pal=PALS.find(p=>p.k===curPal), bg=BGS.find(b=>b.k===curBg);
   document.getElementById('palCtl').innerHTML='<b>기분 색상:</b>'+PALS.map(p=>`<button data-p="${p.k}" class="${p.k===curPal?'on':''}">${p.name}</button>`).join('');
   document.getElementById('bgCtl').innerHTML='<b>배경색:</b>'+BGS.map(b=>`<button data-b="${b.k}" class="${b.k===curBg?'on':''}">${b.name}</button>`).join('');
-  document.getElementById('bgGrid').innerHTML=habitRef()+BGS.map(b=>`<div><div class="cap"><b>${b.name}</b> ${b.c}</div>${page(b,pal,true)}</div>`).join('');
+  document.getElementById('bgGrid').innerHTML=habitRef()+BGS.map(b=>`<div><div class="cap"><b>${b.name}</b> ${b.c} · 밝기 ${b.L}</div>${page(b,pal,true)}</div>`).join('');
   document.getElementById('palGrid').innerHTML=PALS.map(p=>`<div class="pal"><div class="cap"><b>${p.name}</b><br>${p.c.join(' · ')}</div>${page(bg,p,false)}</div>`).join('');
   document.getElementById('memo').innerHTML=`<b>보는 법</b> — 6~9일은 가라앉은 시기, 13~16일은 좋은 시기, 4·10·17일은 미기록이에요. 범례를 읽지 않고도 이 흐름이 보이는 조합이 좋은 조합입니다.<br>현재 선택: 배경 <b>${bg.name}</b>, 기분 색상 <b>${pal.name}</b>`;
 }
