@@ -50,7 +50,7 @@
     overscroll-behavior-y:none;
   }
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-  input{font:inherit;color:inherit}
+  input,textarea,select{font:inherit;color:inherit}
   .app{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 12px max(40px,env(safe-area-inset-bottom))}
 
   /* ---------- 머리 ---------- */
@@ -184,9 +184,146 @@
   .toast.show{opacity:1;transform:translateX(-50%)}
   .warn{background:#F3E1DC;border:1px solid var(--seal);color:var(--seal);padding:8px 10px;border-radius:3px;font-size:18px;margin-bottom:10px}
   @media (max-width:350px){ .hname{font-size:23px} .c .n{font-size:15px} .c{height:29px} }
+
+  /* ================= 페이지 (습관 기록장 ↔ 감정 기록장) ================= */
+  html,body{height:100%}
+  body{overflow:hidden}
+  .pager{position:fixed;inset:0;overflow:hidden}
+  .pg{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:none;
+    background-color:var(--paper);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .22 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .pg.on,.pg.peek{display:block}
+  .pg.on{z-index:2}
+  .pg.lift{box-shadow:7px 0 22px rgba(60,45,20,.22),1px 0 0 rgba(60,45,20,.14);will-change:transform}
+  .pg .app{padding-bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px))}
+  .shade{position:absolute;inset:0;z-index:2;background:#281F10;opacity:0;pointer-events:none;display:none}
+  .dots{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:2px;
+    padding:2px 6px;border-radius:14px;background:rgba(253,251,244,.75)}
+  .dots button{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+  .dots button i{width:8px;height:8px;border-radius:50%;border:1.3px solid var(--ink-soft);display:block}
+  .dots button.on i{background:var(--ink-soft)}
+
+  /* ================= 감정 기록장 ================= */
+  .pg.mood{background-color:#F8F7F4}
+  .mood .tape{background:repeating-linear-gradient(90deg,rgba(185,178,165,.55) 0 6px,rgba(185,178,165,.40) 6px 12px);
+    border-left:1px dashed rgba(150,140,125,.3);border-right:1px dashed rgba(150,140,125,.3)}
+  .mood .menu-btn,.mood .today-btn{background:#FDFCFA}
+  .mood .menu-btn:active{background:#ECEAE4}
+  body.on-mood .sheet{background:#FDFCFA}
+  .mo-h{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:24px;font-weight:700;padding:2px 0;white-space:nowrap;overflow:hidden}
+  .mo-h small{font-size:17px;color:var(--ink-soft);font-weight:400}
+  .c .xdot{position:absolute;z-index:3;right:0;top:-6px;font-size:15px;line-height:1;color:var(--seal);font-style:normal;letter-spacing:-3px;pointer-events:none}
+  .leg{display:flex;flex-wrap:wrap;gap:1px 10px;font-size:16px;color:var(--ink-soft);margin-top:5px}
+  .leg>span{display:inline-flex;align-items:center;gap:3px}
+  .leg .na-sw{opacity:.8}
+  .dot{display:inline-block;width:12px;height:10px;border-radius:2px 4px 3px 4px}
+  .dot.zero{background:linear-gradient(transparent 40%,rgba(92,80,56,.35) 40% 60%,transparent 60%);border:1px solid rgba(92,80,56,.2)}
+  .dot.na{background:repeating-linear-gradient(135deg,transparent 0 2px,rgba(92,80,56,.25) 2px 3px);border:1px solid rgba(92,80,56,.2)}
+  .mo-hint{margin:-6px 4px 4px}
+  .mcard{border-bottom:1px dashed var(--card-line);padding:8px 2px 10px}
+  .mcard>button{display:flex;width:100%;align-items:baseline;gap:8px;font-size:24px;font-weight:700;text-align:left}
+  .mcard>button small{font-size:16px;font-weight:400;color:var(--ink-soft)}
+  .mcard>button .chev{margin-left:auto;font-size:17px;color:var(--ink-soft);font-weight:400;transition:transform .15s}
+  .mcard.open>button .chev{transform:rotate(180deg)}
+  .mcard .mb{display:none;margin-top:8px}
+  .mcard.open .mb{display:block}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .kpis div{border-left:1px dashed var(--card-line);padding:2px 0 2px 8px}
+  .kpis div:first-child{border-left:0;padding-left:0}
+  .kpis small{display:block;font-size:16px;color:var(--ink-soft)}
+  .kpis b{display:block;font-size:28px;line-height:1.15}
+  .kpis em{display:block;font-style:normal;font-size:15px;color:var(--ink-soft)}
+  .drow{margin-bottom:10px}
+  .drow .dl{display:flex;justify-content:space-between;align-items:baseline;font-size:20px}
+  .drow .dl small{font-size:16px;color:var(--ink-soft)}
+  .dist{display:flex;height:15px;margin:3px 0 1px;border-radius:2px 5px 3px 6px;overflow:hidden;border:1px solid rgba(92,80,56,.18)}
+  .dist i{display:block;min-width:3px}
+  .tbl{width:100%;border-collapse:collapse;font-size:18px}
+  .tbl th{font-weight:400;color:var(--ink-soft);font-size:15px;text-align:right;padding:2px 4px;border-bottom:1px solid rgba(92,80,56,.25);white-space:nowrap}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+  .tbl td{padding:4px;text-align:right;border-bottom:1px dashed var(--card-line);vertical-align:top}
+  .tbl td.tl{text-align:left;font-size:15px;color:var(--ink-soft)}
+  .tbl .sw{margin-right:4px;vertical-align:-1px}
+  .seg{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}
+  .seg button{font-size:18px;min-height:34px;padding:2px 10px;border:1.2px solid var(--ink-soft);border-radius:5px 4px 6px 4px;background:rgba(255,255,255,.6)}
+  .seg button.on{background:var(--ink);color:#FDFCFA;border-color:var(--ink)}
+  .seg.small button{font-size:16px;min-height:30px;padding:1px 8px}
+  .trend{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);row-gap:4px;align-items:center;margin:6px 0 4px}
+  .trend .tl{font-size:15px;color:var(--ink-soft);line-height:1;white-space:nowrap;overflow:hidden}
+  .strip{display:flex;height:18px;position:relative;border-radius:2px}
+  .strip i{flex:1 1 0;min-width:0;opacity:.92}
+  .strip i.na{background:repeating-linear-gradient(135deg,transparent 0 2px,rgba(92,80,56,.16) 2px 3px)}
+  .strip i.zero{background:linear-gradient(transparent 45%,rgba(92,80,56,.16) 45% 55%,transparent 55%)}
+  .hlines{position:absolute;top:0;bottom:16px;left:46px;right:0;pointer-events:none}
+  .hlines b{position:absolute;top:0;bottom:0;min-width:1px;background:rgba(214,120,110,.16);border-left:1px solid rgba(190,90,80,.35)}
+  .axis{position:relative;height:16px;font-size:13px;color:var(--ink-soft)}
+  .axis span{position:absolute;top:0;white-space:nowrap;border-left:1px solid rgba(92,80,56,.35);padding-left:2px;line-height:1.2}
+  .hm{display:grid;gap:2px;align-items:center;margin:6px 0}
+  .hm .hh{font-size:14px;color:var(--ink-soft);text-align:center;line-height:1}
+  .hm .hr{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hm .hc{height:28px;display:flex;align-items:center;justify-content:center;border-radius:3px 2px 4px 2px;font-size:14px;color:var(--ink)}
+  .hm .hc.hz{border:1px dashed rgba(92,80,56,.14)}
+  /* 입력창 */
+  .sheet h3 small.kind{font-size:18px;color:var(--ink-soft);font-weight:400;margin-left:4px}
+  .fld small{font-size:15px;color:var(--pencil)}
+  .lv{display:grid;gap:5px;margin-top:4px}
+  .lv.l5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .lv.l3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lv button{position:relative;min-height:50px;border:1px dashed rgba(92,80,56,.35);border-radius:4px 6px 5px 3px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;font-size:17px;line-height:1.05;padding:2px 1px}
+  .lv button svg{position:absolute;left:3px;top:7px;width:calc(100% - 6px);height:calc(100% - 14px);mix-blend-mode:multiply;opacity:.3;pointer-events:none}
+  .lv button.on{border:1.6px solid var(--ink);background:rgba(255,255,255,.6)}
+  .lv button.on svg{opacity:1}
+  .lv button span,.lv button b{position:relative;word-break:keep-all;text-align:center}
+  .lv button b{font-size:14px;color:var(--ink-soft);font-weight:400}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{position:relative;min-height:40px;padding:3px 10px;border:1px dashed rgba(92,80,56,.4);border-radius:5px 3px 6px 4px;font-size:21px;
+    display:inline-flex;align-items:center;gap:4px;background:transparent}
+  .chip svg{position:absolute;left:-3px;top:4px;width:calc(100% + 6px);height:calc(100% - 8px);mix-blend-mode:multiply;pointer-events:none}
+  .chip span,.chip em{position:relative}
+  .chip em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--ink)}
+  .chip.on{border-style:solid;border-color:rgba(28,36,49,.5)}
+  .chips.small .chip{min-height:34px;font-size:18px;padding:2px 8px}
+  .chips.small .chip em{font-size:13px;letter-spacing:0;color:var(--ink-soft)}
+  .eg{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px;align-items:start;padding:6px 0;border-bottom:1px dashed var(--card-line)}
+  .eg .egn{font-size:16px;color:var(--ink-soft);padding-top:9px;display:flex;align-items:center;gap:3px;line-height:1.1}
+  .eg .egn .sw{width:14px;flex:none}
+  .memo{font-size:22px;border:1px solid rgba(92,80,56,.35);border-radius:4px;padding:6px 8px;resize:vertical;min-height:86px;line-height:1.4;background:rgba(255,255,255,.5)}
+  .tgl{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:6px 2px;font-size:21px;text-align:left}
+  .tgl i{flex:none;width:22px;height:22px;border:1.5px solid var(--ink);border-radius:3px 4px 3px 5px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:16px}
+  .tgl small{font-size:15px;color:var(--ink-soft)}
+  .xl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 4px;border-bottom:1px dashed var(--card-line);font-size:18px}
+  .xl b{flex:none;font-size:20px}
+  .xl span:not(.chev){flex:1;min-width:0;color:var(--ink-soft)}
+  .chev{color:var(--ink-soft)}
+  .addcard.small{height:auto;min-height:48px;margin:10px 0 4px;font-size:21px;flex-wrap:wrap;padding:6px}
+  .mgrp{font-size:17px;color:var(--pencil);margin:16px 0 2px;letter-spacing:.05em;border-bottom:1px solid rgba(92,80,56,.2)}
+  .mi.slim{padding:9px 4px;font-size:21px}
+  .mi.slim>span:first-child{flex:1}
+  .mi.sel{background:rgba(233,218,159,.35)}
+  .mi .chev{margin-left:auto}
+  .tag{font-size:14px;border:1px solid var(--pencil);border-radius:3px;padding:0 4px;color:var(--pencil)}
+  .grp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+  .grp button{position:relative;height:42px;border:1px solid transparent;border-radius:4px;font-size:17px}
+  .grp button svg{position:absolute;inset:6px 2px;width:calc(100% - 4px);height:calc(100% - 12px);mix-blend-mode:multiply;pointer-events:none}
+  .grp button span{position:relative}
+  .grp button.on{border-color:var(--ink);background:rgba(255,255,255,.5)}
+  .kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px dashed var(--card-line);font-size:18px}
+  .kv span{color:var(--ink-soft);font-size:17px}
+  .kv b{font-weight:400}
+  .kv small{font-size:15px;color:var(--ink-soft)}
+  .plan{margin:4px 0;padding-left:20px;font-size:18px;line-height:1.45}
+  .w{color:var(--seal)}
+  .dr{display:flex;align-items:center;gap:6px}
+  .dr .txt{font-size:20px}
+  .fname{word-break:break-all;color:var(--ink)}
+  .b.pri.armed-pri{background:var(--seal);border-color:var(--seal)}
+  @media (prefers-reduced-motion:reduce){ .pg.lift{transition:none!important} }
 </style>
 </head>
 <body>
+<div class="pager" id="pager">
+<section class="pg on" id="pgHabit" aria-label="습관 기록장">
 <div class="app">
   <header class="top">
     <div class="title"><i class="tape"></i><small>HABIT LEDGER</small><h1>습관 기록장</h1></div>
@@ -212,6 +349,36 @@
 
   <div class="foot" id="foot"></div>
 </div>
+</section>
+<section class="pg mood" id="pgMood" aria-label="감정 기록장">
+<div class="app">
+  <header class="top">
+    <div class="title"><i class="tape"></i><small>MOOD LEDGER</small><h1>감정 기록장</h1></div>
+    <button class="menu-btn" data-act="menu" aria-label="메뉴">⋯</button>
+  </header>
+  <div id="moWarn"></div>
+  <div class="mnav-wrap">
+    <div class="mnav">
+      <button class="arr" id="moPrev" aria-label="이전 달">‹</button>
+      <div class="mlabel"><b id="moTitle"></b><span id="moSub"></span><button class="today-btn" id="moToday" hidden>이번 달로</button></div>
+      <button class="arr" id="moNext" aria-label="다음 달">›</button>
+    </div>
+  </div>
+  <main id="moTracker"></main>
+  <section>
+    <div class="sec-title"><h2>이달의 기록</h2><span>제목을 누르면 펼쳐져요</span></div>
+    <div id="moStats"></div>
+  </section>
+  <section>
+    <div class="sec-title"><h2>흐름 살펴보기</h2><span>기간별 추세 · 감정과 영역</span></div>
+    <div id="moAna"></div>
+  </section>
+  <div class="foot" id="moFoot"></div>
+</div>
+</section>
+<div class="shade" id="shade"></div>
+</div>
+<nav class="dots" id="dots" aria-label="페이지"><button data-pg="0" aria-label="습관 기록장"><i></i></button><button data-pg="1" aria-label="감정 기록장"><i></i></button></nav>
 
 <div class="dim" id="dim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -422,6 +589,7 @@ function render(){
   $('tracker').innerHTML=html;
   renderStats();
   renderFoot();
+  renderMood();
 }
 
 function renderStats(){
@@ -452,8 +620,7 @@ function renderStats(){
 }
 
 function renderFoot(){
-  const lb=state.lastBackup;
-  $('foot').innerHTML = `기록은 이 휴대폰 안에만 저장돼요. 마지막 백업: ${lb?lb.replace(/-/g,'.'):'없음'} · <button id="bkNow">지금 백업</button>`;
+  $('foot').innerHTML = footHTML();
 }
 
 /* ================= 체크 ================= */
@@ -554,14 +721,6 @@ function deleteHabit(){
   render(); toast('삭제했어요');
 }
 
-function menuSheet(){
-  openSheet(`<h3>메뉴</h3>
-    <button class="mi" id="mExport"><span class="ic">⤓</span><span>백업 파일 저장<small>모든 습관과 기록을 .json 파일로 내려받아요</small></span></button>
-    <button class="mi" id="mImport"><span class="ic">⤒</span><span>백업 불러오기<small>지금 기록을 백업 파일 내용으로 바꿔요</small></span></button>
-    ${installEvt?`<button class="mi" id="mInstall"><span class="ic">＋</span><span>앱으로 설치<small>앱 서랍과 홈 화면에 아이콘이 생겨요</small></span></button>`:''}
-    <button class="mi" id="mHome"><span class="ic">⌂</span><span>홈 화면에 바로가기 만들기<small>갤럭시 기준 방법 안내</small></span></button>
-    <div class="acts"><button class="b" id="sClose">닫기</button></div>`,{type:'menu'});
-}
 function homeSheet(){
   const isFile = location.protocol==='file:' || location.protocol==='content:';
   openSheet(`<h3>홈 화면 바로가기</h3>
@@ -578,45 +737,1240 @@ function homeSheet(){
     <div class="acts"><button class="b" id="sClose">닫기</button></div>`:''}`,{type:'home'});
 }
 
-function exportData(){
-  const today=todayStr();
-  const blob=new Blob([JSON.stringify({app:'habit-ledger',exportedAt:today,...state},null,1)],{type:'application/json'});
-  const name=`습관기록장-백업-${today.replace(/-/g,'')}.json`;
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),4000);
-  state.lastBackup=today; save(); renderFoot();
-  closeSheet(); toast('백업 파일을 저장했어요');
-}
-let pendingImport=null;
-function importFile(file){
-  const r=new FileReader();
-  r.onload=()=>{
-    try{
-      const d=JSON.parse(r.result);
-      if(!d || !Array.isArray(d.habits) || typeof d.checks!=='object') throw 0;
-      const habits=d.habits.slice(0,MAX).filter(h=>h&&h.id&&h.name).map(h=>({id:String(h.id),name:String(h.name).slice(0,16),color:PALETTE.some(p=>p.k===h.color)?h.color:'sage',start:/^\d{4}-\d\d-\d\d$/.test(h.start)?h.start:todayStr(),created:h.created||h.start||todayStr()}));
-      const checks={}; let n=0;
-      for(const h of habits){ checks[h.id]={}; const c=d.checks[h.id]||{}; for(const k in c){ if(c[k] && /^\d{4}-\d\d-\d\d$/.test(k)){ checks[h.id][k]=1; n++; } } }
-      pendingImport={v:1,habits,checks,lastBackup:d.lastBackup||null};
-      openSheet(`<h3>백업 불러오기</h3>
-        <div style="font-size:19px;line-height:1.5">습관 <b>${habits.length}개</b>, 칠한 칸 <b>${n}개</b>가 들어 있어요.<br>지금 기록을 이 내용으로 바꿀까요?</div>
-        <div class="note">지금 있는 기록은 사라져요. 걱정되면 먼저 백업 파일을 저장하세요.</div>
-        <div class="acts"><button class="b" id="sClose">취소</button><button class="b pri" id="iOk">바꾸기</button></div>`,{type:'import'});
-    }catch(e){ toast('습관 기록장 백업 파일이 아니에요'); }
-  };
-  r.readAsText(file);
-}
-
 let toastT=null;
 function toast(msg){
   const t=$('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2000);
 }
 
+/* ======================================================================
+   감정 기록장 (Mood Ledger) · 페이지 넘김 · 전체 백업/복원 · 내보내기
+   - 기존 습관 기록(vintageHabitLedger.v1)의 키와 구조는 바꾸지 않음
+   - 감정 기록과 앱 설정은 별도의 키에 저장
+   ====================================================================== */
+const MKEY = 'vintageHabitLedger.mood.v1';
+const SKEY = 'vintageHabitLedger.settings.v1';
+const PRE_KEY = 'vintageHabitLedger.v1.before-mood-update';   // 업데이트 직전 습관 기록 사본(한 번만 만들고 덮어쓰지 않음)
+const SNAP_KEY = 'vintageHabitLedger.snapshot.before-restore'; // 마지막 복원 직전 상태
+const FULL_FORMAT = 'habit-ledger-full-backup', FULL_VER = 2;
+const AI_FORMAT = 'mood-ledger-analysis', AI_VER = 1;
+const TZ = 'Asia/Seoul';
+
+const MOOD_COL = ['#7185A5','#B0BED2','#D9D5CB','#F0D69B','#F2B65F'];
+const MOOD_LBL = ['매우 나쁨','나쁨','보통','좋음','매우 좋음'];
+const FLUC_COL = ['#CFE3DC','#9FCBBE','#6FAE9D'], FLUC_LBL = ['거의 없음','다소 있음','심함'];
+const SLEEP_COL = ['#AAA8BC','#D9D5CB','#A9C8E6'], BODY_COL = ['#B8AD9C','#D9D5CB','#B4D49E'], L3 = ['나쁨','보통','좋음'];
+const INT_LBL = ['약함','보통','강함'];
+const HEAD_COL = '#E6BCBA';
+const GROUPS = [
+  {k:'calm',    name:'안정',     c:['#D3E4C6','#B4D29E','#8FBC79']},
+  {k:'joy',     name:'즐거움',   c:['#F6E2A6','#F2CC72','#EBAE4A']},
+  {k:'selfpos', name:'자기 긍정', c:['#F0CFD3','#E3AEB6','#D08A96']},
+  {k:'anx',     name:'불안',     c:['#DDD3EC','#C2B1DE','#A48DCB']},
+  {k:'anger',   name:'분노',     c:['#F2CDBE','#E7A68C','#D47F62']},
+  {k:'low',     name:'침체',     c:['#CFDBEA','#A9BED8','#7F9BC0']},
+  {k:'selfneg', name:'자기 부정', c:['#DDD1D6','#C2ADB6','#9F8592']}
+];
+const grpOf = k => GROUPS.find(g=>g.k===k) || GROUPS[0];
+const DEF_EMO = [['peace','평온','calm'],['relief','안도','calm'],['content','만족','calm'],
+  ['joy','즐거움','joy'],['anticip','기대','joy'],['grat','감사','joy'],
+  ['achieve','성취감','selfpos'],['confid','자신감','selfpos'],['effic','효능감','selfpos'],
+  ['anxiety','불안','anx'],['worry','걱정','anx'],['restless','초조','anx'],
+  ['irrit','짜증','anger'],['anger','분노','anger'],['stifled','답답함','anger'],
+  ['depress','우울','low'],['letharg','무기력','low'],['lonely','외로움','low'],
+  ['regret','후회','selfneg'],['blame','자책','selfneg'],['incompet','무능감','selfneg'],['defeat','좌절감','selfneg']];
+const DEF_AREA = [['work','업무·직업','업무'],['people','대인관계','대인'],['life','생활·자기관리','생활'],
+  ['health','건강·체력·컨디션','건강'],['family','가족관계','가족'],['money','경제·재정','경제'],
+  ['hobby','취미·여가','여가'],['event','특별한 사건','사건'],['unknown','원인 불명','불명']];
+const WD = '일월화수목금토';
+
+/* ---------- 시각 (한국 표준시) ---------- */
+const fmtHM = new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const nowHM = () => fmtHM.format(new Date());
+const nowISO = () => new Date(Date.now()+9*3600000).toISOString().slice(0,19)+'+09:00';
+const stamp = () => { const t=nowISO(); return t.slice(0,10).replace(/-/g,'')+'-'+t.slice(11,16).replace(':',''); };
+const wdOf = ds => { const p=parse(ds); return WD[wday(p.y,p.m,p.d)]; };
+const RX_D = /^\d{4}-\d\d-\d\d$/, RX_T = /^([01]\d|2[0-3]):[0-5]\d$/;
+const ival = (v,a,b) => Number.isInteger(v) && v>=a && v<=b ? v : null;
+const newId = p => p + Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36);
+function datesBetween(a,b){ const out=[]; if(!a||!b||a>b) return out; for(let d=a; d<=b; d=addDays(d,1)) out.push(d); return out; }
+const fmtDT = s => s ? (s.length>10 ? `${s.slice(0,10).replace(/-/g,'.')} ${s.slice(11,16)}` : s.replace(/-/g,'.')) : '알 수 없음';
+
+/* ---------- 업데이트 직전 습관 기록 사본 (원본은 그대로 둠) ---------- */
+try{
+  const raw = localStorage.getItem(KEY);
+  if(raw && localStorage.getItem(PRE_KEY)===null)
+    localStorage.setItem(PRE_KEY, JSON.stringify({savedAt:nowISO(), note:'감정 기록장 업데이트 직전의 습관 기록 사본', raw}));
+}catch(e){}
+
+/* ---------- 설정 ---------- */
+function setBlank(){ return {v:1, sound:true, anim:true, headache:'auto', lastFullBackup:null}; }
+function cleanSettings(s, base){
+  const b = base || setBlank();
+  if(s && typeof s==='object'){
+    if(typeof s.sound==='boolean') b.sound=s.sound;
+    if(typeof s.anim==='boolean') b.anim=s.anim;
+    if(typeof s.headache==='string') b.headache=s.headache;
+    if(typeof s.lastFullBackup==='string') b.lastFullBackup=s.lastFullBackup;
+  }
+  return b;
+}
+function loadSettings(){ try{ return cleanSettings(JSON.parse(localStorage.getItem(SKEY)||'null')); }catch(e){ return setBlank(); } }
+let settings = loadSettings();
+function saveSettings(){ try{ localStorage.setItem(SKEY, JSON.stringify(settings)); }catch(e){} }
+
+/* ---------- 감정 기록 데이터 ---------- */
+function moodBlank(){
+  return {v:1,
+    emotions: DEF_EMO.map(([id,name,group])=>({id,name,group,hidden:false,builtin:true})),
+    areas: DEF_AREA.map(([id,name,short])=>({id,name,short,hidden:false,builtin:true})),
+    entries: []};
+}
+function cleanEntry(e){
+  if(!e || typeof e!=='object' || typeof e.id!=='string' || !e.id || !RX_D.test(e.date)) return null;
+  const kind = e.kind==='extra' ? 'extra' : 'daily';
+  let emotions = null;
+  if(e.emotions && typeof e.emotions==='object' && !Array.isArray(e.emotions)){
+    emotions = {};
+    for(const k in e.emotions){ const v=ival(e.emotions[k],1,3); if(v) emotions[String(k)]=v; }
+  }
+  const areas = Array.isArray(e.areas) ? [...new Set(e.areas.filter(a=>typeof a==='string' && a))] : [];
+  const d = kind==='daily';
+  return {id:e.id, date:e.date, kind, time:RX_T.test(e.time)?e.time:null,
+    mood:d?ival(e.mood,1,5):null, fluct:d?ival(e.fluct,1,3):null, sleep:d?ival(e.sleep,1,3):null, body:d?ival(e.body,1,3):null,
+    emotions, areas, memo: typeof e.memo==='string' ? e.memo.slice(0,5000) : '',
+    createdAt: typeof e.createdAt==='string'?e.createdAt:null, updatedAt: typeof e.updatedAt==='string'?e.updatedAt:null};
+}
+function cleanMood(o){
+  const b = moodBlank(); let dropped = 0;
+  if(!o || typeof o!=='object') return {mood:b, dropped};
+  const emos=[], es=new Set();
+  if(Array.isArray(o.emotions)) for(const e of o.emotions){
+    if(e && typeof e.id==='string' && e.id && !es.has(e.id) && typeof e.name==='string'){
+      es.add(e.id); emos.push({id:e.id, name:e.name.slice(0,12)||e.id, group:GROUPS.some(g=>g.k===e.group)?e.group:'calm', hidden:!!e.hidden, builtin:!!e.builtin});
+    }
+  }
+  for(const d of b.emotions) if(!es.has(d.id)){ es.add(d.id); emos.push(d); }
+  const areas=[], as=new Set();
+  if(Array.isArray(o.areas)) for(const a of o.areas){
+    if(a && typeof a.id==='string' && a.id && !as.has(a.id) && typeof a.name==='string'){
+      as.add(a.id); areas.push({id:a.id, name:a.name.slice(0,12)||a.id, short:(typeof a.short==='string'&&a.short?a.short:a.name).slice(0,3), hidden:!!a.hidden, builtin:!!a.builtin});
+    }
+  }
+  for(const d of b.areas) if(!as.has(d.id)){ as.add(d.id); areas.push(d); }
+  const entries=[], ids=new Set();
+  if(Array.isArray(o.entries)) for(const raw of o.entries){
+    const e = cleanEntry(raw);
+    if(!e || ids.has(e.id)){ dropped++; continue; }
+    ids.add(e.id); entries.push(e);
+    // 목록에 없는 감정·영역이 기록에 있으면 숨긴 항목으로 보존
+    if(e.emotions) for(const k in e.emotions) if(!es.has(k)){ es.add(k); emos.push({id:k,name:k.slice(0,12),group:'calm',hidden:true,builtin:false}); }
+    for(const a of e.areas) if(!as.has(a)){ as.add(a); areas.push({id:a,name:a.slice(0,12),short:a.slice(0,2),hidden:true,builtin:false}); }
+  }
+  return {mood:{v:1, emotions:emos, areas, entries}, dropped};
+}
+function loadMood(){ try{ const raw=localStorage.getItem(MKEY); return raw ? cleanMood(JSON.parse(raw)).mood : moodBlank(); }catch(e){ return moodBlank(); } }
+let mood = loadMood();
+let moodOK = true;
+function saveMood(){
+  try{ const s=JSON.stringify(mood); localStorage.setItem(MKEY,s); moodOK = localStorage.getItem(MKEY)===s; }
+  catch(e){ moodOK=false; }
+  renderMoodWarn(); return moodOK;
+}
+function renderMoodWarn(){
+  const el=$('moWarn'); if(!el) return;
+  el.innerHTML = moodOK ? '' : `<div class="warn">감정 기록을 이 휴대폰에 저장하지 못했어요. 메뉴에서 전체 백업을 받아 두세요.</div>`;
+}
+const emoMap = () => new Map(mood.emotions.map(e=>[e.id,e]));
+const areaMap = () => new Map(mood.areas.map(a=>[a.id,a]));
+
+/* ---------- 날짜별 묶음 ---------- */
+function indexEntries(){
+  const m = new Map();
+  for(const e of mood.entries){
+    let d = m.get(e.date); if(!d){ d={daily:null, extras:[]}; m.set(e.date,d); }
+    if(e.kind==='daily'){ if(!d.daily) d.daily=e; else d.extras.push(e); } else d.extras.push(e);
+  }
+  for(const d of m.values()) d.extras.sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  return m;
+}
+// 하루의 감정: 그날 모든 기록(종합+추가) 중 감정별 최대 강도. detail=상세 감정 기록이 하나라도 있는지
+function dayEmo(d){
+  const emo={}; let detail=false;
+  if(d) for(const e of [d.daily,...d.extras]) if(e && e.emotions){ detail=true; for(const k in e.emotions) emo[k]=Math.max(emo[k]||0,e.emotions[k]); }
+  return {emo, detail};
+}
+function firstMoodDate(){ let f=null; for(const e of mood.entries) if(!f || e.date<f) f=e.date; return f; }
+
+/* ---------- 두통 (습관 기록장의 기록을 읽기만 함) ---------- */
+function headacheHabit(){
+  const s = settings.headache;
+  if(s==='') return null;
+  if(s && s!=='auto'){ const h=state.habits.find(x=>x.id===s); if(h) return h; }
+  return state.habits.find(h=>/headache|두통/i.test(h.name)) || null;
+}
+function headacheDays(){
+  const h=headacheHabit(); if(!h) return null;
+  const c=state.checks[h.id]||{}, s=new Set();
+  for(const k in c) if(c[k] && k>=h.start) s.add(k);   // 습관 기록장 통계와 같게, 시작일 이전 칸은 제외
+  return s;
+}
+
+/* ======================================================================
+   페이지 넘김
+   ====================================================================== */
+const PAGES = [$('pgHabit'), $('pgMood')];
+const THEME = ['#FFF7DC','#F8F7F4'];
+let curPage = 0, drag = null, turning = false;
+const sheetOpen = () => $('sheet').classList.contains('show');
+
+function setPageClasses(i){
+  PAGES.forEach((p,j)=>{ p.classList.toggle('on', j===i); p.classList.remove('peek','lift'); p.style.transform=''; p.style.transition=''; p.style.zIndex=''; p.setAttribute('aria-hidden', j===i?'false':'true'); });
+  $('shade').style.display='none'; $('shade').style.opacity='0';
+  document.querySelectorAll('#dots button').forEach((b,j)=>{ b.classList.toggle('on', j===i); b.setAttribute('aria-current', j===i?'page':'false'); });
+  document.body.classList.toggle('on-mood', i===1);
+  const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', THEME[i]);
+}
+let actx = null;
+function flipSound(){
+  if(!settings.sound) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    actx = actx || new AC(); if(actx.state==='suspended') actx.resume();
+    const sr=actx.sampleRate, len=Math.floor(sr*.34), buf=actx.createBuffer(1,len,sr), d=buf.getChannelData(0);
+    // 직접 합성한 종이 스치는 소리: 잡음에 불규칙한 떨림을 준 짧은 소리
+    for(let i=0;i<len;i++){
+      const t=i/len, att=t<.05?t/.05:1, env=Math.pow(1-t,2.4)*(.55+.45*Math.sin(t*40+Math.sin(t*95)*2.2));
+      d[i]=(Math.random()*2-1)*env*att;
+    }
+    const src=actx.createBufferSource(); src.buffer=buf;
+    const hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=600;
+    const bp=actx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=.7;
+    const t0=actx.currentTime; bp.frequency.setValueAtTime(1700,t0); bp.frequency.linearRampToValueAtTime(3800,t0+.3);
+    const g=actx.createGain(); g.gain.value=.2;
+    src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(actx.destination); src.start();
+  }catch(e){}
+}
+// top: 위에서 움직이는 장, under: 밑에 깔린 장. 앞으로(→감정)는 현재 장이 왼쪽으로 넘어가고, 뒤로(→습관)는 앞 장이 왼쪽에서 덮어옴
+function prepTurn(target){
+  const fwd = target>curPage;
+  const top = fwd ? PAGES[curPage] : PAGES[target], under = fwd ? PAGES[target] : PAGES[curPage];
+  under.classList.add('peek'); under.style.zIndex='1';
+  top.classList.add('lift'); top.style.zIndex='3'; if(!fwd) top.classList.add('peek');
+  $('shade').style.display='block';
+  return {fwd, top, under, target, W: window.innerWidth||360};
+}
+function posTurn(t, p){ // p: 0(시작) ~ 1(다 넘김)
+  const x = t.fwd ? -p*t.W : -(1-p)*t.W;
+  t.top.style.transform = `translateX(${x.toFixed(1)}px)`;
+  $('shade').style.opacity = String(t.fwd ? (1-p)*.18 : p*.18);
+}
+function finishTurn(t, commit, animate){
+  const done = () => {
+    turning=false;
+    if(commit){ curPage=t.target; }
+    setPageClasses(curPage);
+    if(commit && curPage===1) renderMood();
+  };
+  if(!animate){ done(); return; }
+  turning=true;
+  void t.top.offsetWidth; // 시작 위치를 먼저 그려 둠
+  const ease='transform .34s cubic-bezier(.22,.7,.28,1)';
+  t.top.style.transition=ease; $('shade').style.transition='opacity .34s';
+  requestAnimationFrame(()=>{ posTurn(t, commit?1:0); });
+  let fired=false; const end=()=>{ if(fired) return; fired=true; $('shade').style.transition=''; done(); };
+  t.top.addEventListener('transitionend', end, {once:true}); setTimeout(end, 480);
+}
+function go(i){
+  if(i===curPage || turning || i<0 || i>=PAGES.length) return;
+  if(sheetOpen()) closeSheet();
+  if(curPage!==1 && i===1) renderMood();
+  flipSound();
+  if(!settings.anim){ curPage=i; setPageClasses(i); if(i===1) renderMood(); return; }
+  const t=prepTurn(i); posTurn(t,0); finishTurn(t,true,true);
+}
+const pagerEl = $('pager');
+pagerEl.addEventListener('touchstart', e=>{
+  if(turning || sheetOpen() || e.touches.length>1) return;
+  if(e.target.closest('input,textarea,select,[data-noswipe]')) return;
+  const t=e.touches[0]; drag={x:t.clientX, y:t.clientY, mode:null, dx:0, t0:Date.now(), turn:null};
+},{passive:true});
+pagerEl.addEventListener('touchmove', e=>{
+  if(!drag) return;
+  const t=e.touches[0], dx=t.clientX-drag.x, dy=t.clientY-drag.y;
+  if(!drag.mode){
+    if(Math.abs(dx)<14 && Math.abs(dy)<14) return;
+    if(Math.abs(dx) > Math.abs(dy)*1.5){
+      const target = curPage + (dx<0?1:-1);
+      drag.mode = (target<0||target>=PAGES.length) ? 'edge' : 'h';
+      drag.target = target;
+      if(drag.mode==='h' && settings.anim) drag.turn = prepTurn(target);
+    } else { drag.mode='v'; }
+  }
+  if(drag.mode==='v') return;
+  e.preventDefault();
+  drag.dx = dx;
+  if(drag.mode==='h' && drag.turn){
+    const fwd=drag.turn.fwd, p = Math.max(0, Math.min(1, (fwd?-dx:dx)/drag.turn.W));
+    posTurn(drag.turn, p);
+  }
+},{passive:false});
+function endDrag(){
+  if(!drag) return; const d=drag; drag=null;
+  if(d.mode!=='h') return;
+  const v = Math.abs(d.dx)/Math.max(1,Date.now()-d.t0), W=window.innerWidth||360;
+  const fwd = d.target>curPage, moved = fwd ? -d.dx : d.dx;
+  const commit = moved > W*.28 || (v>.45 && moved>40);
+  if(commit) flipSound();
+  if(d.turn) finishTurn(d.turn, commit, true);
+  else if(commit){ curPage=d.target; setPageClasses(curPage); if(curPage===1) renderMood(); }
+}
+pagerEl.addEventListener('touchend', endDrag);
+pagerEl.addEventListener('touchcancel', endDrag);
+document.addEventListener('keydown', e=>{
+  if(sheetOpen() || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))) return;
+  if(e.key==='ArrowRight') go(curPage+1);
+  if(e.key==='ArrowLeft') go(curPage-1);
+});
+setPageClasses(0);
+
+/* ======================================================================
+   감정 기록장 화면
+   ====================================================================== */
+let mview = (()=>{ const t=parse(todayStr()); return {y:t.y,m:t.m}; })();
+const moOpen = new Set(['overall']);
+const ana = {open:new Set(['trend']), days:30, emos:[], hmMode:'freq', hmGrp:'all'};
+function moodMinMonth(){
+  let mk = minMonth(); const f=firstMoodDate();
+  if(f){ const p=parse(f); mk=Math.min(mk, mkey(p.y,p.m)); }
+  return mk;
+}
+const ROWS = [
+  {f:'mood',  en:'Mood',                  ko:'기분',       cols:MOOD_COL,  lbl:MOOD_LBL},
+  {f:'fluct', en:'Emotional Fluctuation', ko:'감정 기복',   cols:FLUC_COL,  lbl:FLUC_LBL},
+  {f:'sleep', en:'Sleep Quality',         ko:'수면의 질',   cols:SLEEP_COL, lbl:L3},
+  {f:'body',  en:'Physical Condition',    ko:'신체 컨디션', cols:BODY_COL,  lbl:L3}
+];
+const legend = (cols,lbls,k) => `<div class="leg">${cols.map((c,i)=>`<span>${`<span class="sw">${hlSVG(hash(k+i),c,'')}</span>`}${lbls[i]}</span>`).join('')}<span class="na-sw">빈칸 = 기록 없음</span></div>`;
+
+function renderMood(){
+  if(!$('moTracker')) return;
+  const today=todayStr(), t=parse(today);
+  const {y,m}=mview, n=dim(y,m);
+  $('moTitle').textContent=`${m}월`;
+  $('moSub').textContent=`${y}년 · ${n}일`;
+  $('moPrev').disabled = mkey(y,m)<=moodMinMonth();
+  $('moNext').disabled = mkey(y,m)>=mkey(t.y,t.m);
+  $('moToday').hidden = mkey(y,m)===mkey(t.y,t.m);
+  const idx=indexEntries();
+  let html='';
+  for(const R of ROWS){
+    const rows=['','']; let cnt=0;
+    for(let d=1; d<=31; d++){
+      const ri=d<=16?0:1;
+      if(d>n){ rows[ri]+=`<span class="c blank"></span>`; continue; }
+      const ds=ymd(y,m,d), w=wday(y,m,d), fut=ds>today, day=idx.get(ds);
+      const v = day && day.daily ? day.daily[R.f] : null; if(v) cnt++;
+      const cls=['c','mc']; if(w===6)cls.push('sat'); if(w===0)cls.push('sun'); if(fut)cls.push('fut'); if(v)cls.push('on');
+      const xs = R.f==='mood' && day && day.extras.length ? `<i class="xdot" aria-hidden="true">${'•'.repeat(Math.min(3,day.extras.length))}</i>` : '';
+      rows[ri]+=`<button class="${cls.join(' ')}" data-day="${ds}" aria-label="${m}월 ${d}일 ${R.ko} ${v?R.lbl[v-1]:'기록 없음'}">`+
+        (v?hlSVG(hash(R.f+ds),R.cols[v-1]):'')+(ds===today?ringSVG(hash('r'+ds)):'')+`<span class="n">${d}</span>${xs}</button>`;
+    }
+    html+=`<div class="hcard"><div class="hhead"><div class="mo-h"><span>${R.en}</span><small>${R.ko}</small></div><span class="mstat"><b>${cnt}</b>/${n}</span></div>
+      <div class="row">${rows[0]}</div><div class="row">${rows[1]}</div>${legend(R.cols,R.lbl,R.f)}</div>`;
+  }
+  html+=`<div class="note mo-hint">날짜를 누르면 그날의 기분과 감정을 적거나 고칠 수 있어요. 기분 칸 위의 작은 점은 그날 남긴 추가 기록이에요.</div>`;
+  $('moTracker').innerHTML=html;
+  renderMoodStats(idx);
+  renderAna(idx);
+  $('moFoot').innerHTML=footHTML();
+  renderMoodWarn();
+}
+
+/* ---------- 월간 요약 ---------- */
+function distRow(title, counts, cols, lbls, extra){
+  const tot=counts.reduce((a,b)=>a+b,0);
+  const bar = tot ? counts.map((c,i)=>c?`<i style="flex:${c};background:${cols[i]}"></i>`:'').join('') : '';
+  return `<div class="drow"><div class="dl"><span>${title}</span><small>${tot?`기록 ${tot}일${extra||''}`:'기록 없음'}</small></div>
+    ${tot?`<div class="dist">${bar}</div><div class="leg">${counts.map((c,i)=>`<span><i class="dot" style="background:${cols[i]}"></i>${lbls[i]} ${c}</span>`).join('')}</div>`:''}</div>`;
+}
+function mcard(key, title, sub, body){
+  return `<div class="mcard${moOpen.has(key)?' open':''}"><button data-mst="${key}"><span>${title}</span>${sub?`<small>${sub}</small>`:''}<span class="chev">▾</span></button><div class="mb">${body}</div></div>`;
+}
+function renderMoodStats(idx){
+  const today=todayStr(), {y,m}=mview, n=dim(y,m);
+  const dates=[]; for(let d=1; d<=n; d++){ const ds=ymd(y,m,d); if(ds<=today) dates.push(ds); }
+  const EM=emoMap(), AM=areaMap();
+  let recDays=0; const mc=[0,0,0,0,0], fc=[0,0,0], sc=[0,0,0], bc=[0,0,0]; let msum=0, mn=0;
+  const emo={};   // id -> {days, sum, strong}
+  const area={};  // id -> {days:Set, strong:Set, co:{emo:Set(date)}}
+  let detailDays=0;
+  for(const ds of dates){
+    const d=idx.get(ds); if(!d) continue;
+    recDays++;
+    const dl=d.daily;
+    if(dl){ if(dl.mood){ mc[dl.mood-1]++; msum+=dl.mood; mn++; } if(dl.fluct) fc[dl.fluct-1]++; if(dl.sleep) sc[dl.sleep-1]++; if(dl.body) bc[dl.body-1]++; }
+    const de=dayEmo(d); if(de.detail) detailDays++;
+    for(const k in de.emo){ const o=emo[k]||(emo[k]={days:0,sum:0,strong:0}); o.days++; o.sum+=de.emo[k]; if(de.emo[k]===3) o.strong++; }
+    for(const e of [dl,...d.extras]){
+      if(!e) continue;
+      for(const a of e.areas){
+        const o=area[a]||(area[a]={days:new Set(),strong:new Set(),co:{}});
+        o.days.add(ds);
+        if(e.emotions){ for(const k in e.emotions){ (o.co[k]||(o.co[k]=new Set())).add(ds); if(e.emotions[k]===3) o.strong.add(ds); } }
+      }
+    }
+  }
+  const avg = mn ? (Math.round(msum/mn*10)/10).toFixed(1) : null;
+  let body1 = `<div class="kpis"><div><small>감정 기록한 날</small><b>${recDays}일</b><em>지난 ${dates.length}일 중</em></div>
+    <div><small>평균 기분</small><b>${avg??'–'}</b><em>${mn?`기분 기록 ${mn}일 기준`:'기분 기록 없음'}</em></div></div>`+
+    distRow('기분', mc, MOOD_COL, MOOD_LBL)+distRow('감정 기복', fc, FLUC_COL, FLUC_LBL)+
+    distRow('수면의 질', sc, SLEEP_COL, L3)+distRow('신체 컨디션', bc, BODY_COL, L3)+
+    `<div class="note">비율과 평균에는 기록하지 않은 날을 넣지 않아요. 평균 기분은 그달의 분위기를 보는 참고값일 뿐, 점수나 평가가 아니에요.</div>`;
+  // 감정
+  const eids=Object.keys(emo).sort((a,b)=>emo[b].days-emo[a].days || (EM.get(a)?.name||a).localeCompare(EM.get(b)?.name||b));
+  let body2 = eids.length ? `<table class="tbl"><thead><tr><th>감정</th><th>기록한 날</th><th>평균 강도</th><th>강하게</th></tr></thead><tbody>`+
+    eids.map(k=>{ const e=EM.get(k), o=emo[k], g=grpOf(e?e.group:'calm');
+      return `<tr><td><span class="sw">${hlSVG(hash('e'+k),g.c[1],'')}</span>${esc(e?e.name:k)}</td><td>${o.days}일</td><td>${(Math.round(o.sum/o.days*10)/10).toFixed(1)}</td><td>${o.strong}일</td></tr>`; }).join('')+
+    `</tbody></table>` : `<div class="nost">이달에 기록한 감정이 없어요.</div>`;
+  body2 += `<div class="note">같은 날 같은 감정을 여러 번 적어도 하루로 세요. 그날의 강도는 그날 기록 중 가장 강한 값이고, 평균 강도는 그 값들의 평균이에요(약함 1 · 보통 2 · 강함 3). 감정을 자세히 적은 날: ${detailDays}일. 자세히 적지 않은 날은 '그 감정이 없던 날'로 보지 않아요.</div>`;
+  // 영역
+  const aids=Object.keys(area).sort((a,b)=>area[b].days.size-area[a].days.size);
+  let body3 = aids.length ? `<table class="tbl"><thead><tr><th>영역</th><th>선택한 날</th><th>강한 감정과</th><th>함께 적은 감정</th></tr></thead><tbody>`+
+    aids.map(k=>{ const a=AM.get(k), o=area[k];
+      const top=Object.keys(o.co).sort((x,y)=>o.co[y].size-o.co[x].size).slice(0,3).map(x=>`${esc(EM.get(x)?.name||x)} ${o.co[x].size}`).join(', ');
+      return `<tr><td>${esc(a?a.name:k)}</td><td>${o.days.size}일</td><td>${o.strong.size}일</td><td class="tl">${top||'–'}</td></tr>`; }).join('')+
+    `</tbody></table>` : `<div class="nost">이달에 선택한 생활 영역이 없어요.</div>`;
+  body3 += `<div class="note">'강한 감정과'는 그 영역을 고른 기록에 '강함'으로 적은 감정이 있던 날 수예요. 같은 기록 안에 함께 적힌 것일 뿐, 원인이라는 뜻은 아니에요.</div>`;
+  $('moStats').innerHTML = mcard('overall','전반적인 상태','',body1) + mcard('emos','감정별', `${eids.length}가지`, body2) + mcard('areas','생활 영역별', `${aids.length}곳`, body3);
+}
+
+/* ---------- 흐름 살펴보기 (장기 추세 · 감정별 추세 · 감정×영역) ---------- */
+function anaRange(){
+  const end=todayStr(), first=firstMoodDate(); if(!first) return null;
+  let start=addDays(end,-(ana.days-1)), short=false;
+  if(first>start){ start=first; short=true; }
+  return {start, end, short, dates:datesBetween(start,end)};
+}
+const hex2rgba = (h,a) => { const n=parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
+function axisHTML(dates){
+  const N=dates.length; let s='';
+  dates.forEach((ds,i)=>{ const p=parse(ds); if(i===0 || p.d===1) s+=`<span style="left:${(i/N*100).toFixed(2)}%">${i===0?`${p.m}/${p.d}`:`${p.m}월`}</span>`; });
+  return `<div class="tl"></div><div class="axis">${s}</div>`;
+}
+function hLines(dates, hd){
+  if(!hd) return '';
+  const N=dates.length; let s='';
+  dates.forEach((ds,i)=>{ if(hd.has(ds)) s+=`<b style="left:${(i/N*100).toFixed(3)}%;width:${(100/N).toFixed(3)}%"></b>`; });
+  return `<div class="hlines">${s}</div>`;
+}
+function stripRow(label, dates, fn){
+  return `<div class="tl">${label}</div><div class="strip">${dates.map(ds=>{ const r=fn(ds); return r.c?`<i style="background:${r.c}"></i>`:`<i class="${r.k||'na'}"></i>`; }).join('')}</div>`;
+}
+function renderAna(idx){
+  const box=$('moAna'); if(!box) return;
+  const r=anaRange();
+  const seg = `<div class="seg" data-noswipe>${[30,90,180].map(n=>`<button data-ana-days="${n}" class="${ana.days===n?'on':''}">최근 ${n}일</button>`).join('')}</div>`;
+  if(!r){ box.innerHTML = seg+`<div class="nost">감정 기록이 쌓이면 여기에서 흐름을 볼 수 있어요.</div>`; return; }
+  const hd=headacheDays(), hh=headacheHabit();
+  const recDays=r.dates.filter(ds=>idx.has(ds)).length;
+  let warnTxt = '';
+  if(r.short) warnTxt += `감정 기록은 ${r.start.replace(/-/g,'.')}부터 있어서 ${r.dates.length}일만 보여요. `;
+  if(recDays<14) warnTxt += `기록한 날이 ${recDays}일뿐이라 반복되는 흐름을 보기에는 아직 이르러요.`;
+  const info = `<div class="note">${warnTxt?`<b>${warnTxt}</b><br>`:''}빗금은 기록하지 않은 날이에요. ${hh?`분홍 세로 띠는 습관 기록장의 '${esc(hh.name)}'을 칠한 날이에요. 칠하지 않은 날은 '두통 기록 없음'일 뿐, 두통이 없던 날로 단정하지 않아요.`:`두통 습관이 연결되지 않았어요. 메뉴 → 두통 기록 연결에서 고를 수 있어요.`}</div>`;
+  // 1) 날짜별 추세
+  const D=ds=>idx.get(ds);
+  let trend = `<div class="trend" data-noswipe>`+
+    stripRow('기분', r.dates, ds=>{ const v=D(ds)?.daily?.mood; return v?{c:MOOD_COL[v-1]}:{}; })+
+    stripRow('기복', r.dates, ds=>{ const v=D(ds)?.daily?.fluct; return v?{c:FLUC_COL[v-1]}:{}; })+
+    stripRow('수면', r.dates, ds=>{ const v=D(ds)?.daily?.sleep; return v?{c:SLEEP_COL[v-1]}:{}; })+
+    stripRow('컨디션', r.dates, ds=>{ const v=D(ds)?.daily?.body; return v?{c:BODY_COL[v-1]}:{}; })+
+    (hd?stripRow('두통', r.dates, ds=>hd.has(ds)?{c:HEAD_COL}:{k:'zero'}):'')+
+    axisHTML(r.dates)+hLines(r.dates,hd)+`</div>`;
+  // 2) 감정별 추세
+  const freq={};
+  for(const ds of r.dates){ const de=dayEmo(D(ds)); for(const k in de.emo) freq[k]=(freq[k]||0)+1; }
+  const EM=emoMap();
+  const used=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]);
+  ana.emos = ana.emos.filter(k=>EM.has(k));
+  if(!ana.emos.length && used.length) ana.emos=[used[0]];
+  const pick = used.length ? `<div class="chips small" data-noswipe>${used.map(k=>{ const e=EM.get(k), g=grpOf(e?e.group:'calm'), on=ana.emos.includes(k);
+      return `<button class="chip${on?' on':''}" data-ana-emo="${k}">${on?hlSVG(hash('ae'+k),g.c[1],''):''}<span>${esc(e?e.name:k)}</span><em>${freq[k]}</em></button>`; }).join('')}</div>
+      <div class="note">최대 3개까지 골라 함께 볼 수 있어요. 숫자는 기간 안에 그 감정을 적은 날 수예요.</div>` : '';
+  let etrend = used.length ? `<div class="trend" data-noswipe>`+ana.emos.map(k=>{ const e=EM.get(k), g=grpOf(e?e.group:'calm');
+      return stripRow(esc(e?e.name:k), r.dates, ds=>{ const de=dayEmo(D(ds)); if(!de.detail) return {}; const v=de.emo[k]||0; return v?{c:g.c[v-1]}:{k:'zero'}; }); }).join('')+
+      (hd?stripRow('두통', r.dates, ds=>hd.has(ds)?{c:HEAD_COL}:{k:'zero'}):'')+axisHTML(r.dates)+hLines(r.dates,hd)+`</div>
+      <div class="leg"><span><i class="dot" style="background:${GROUPS[3].c[0]}"></i>약함</span><span><i class="dot" style="background:${GROUPS[3].c[1]}"></i>보통</span><span><i class="dot" style="background:${GROUPS[3].c[2]}"></i>강함</span><span><i class="dot zero"></i>감정을 적었지만 이 감정은 없음</span><span><i class="dot na"></i>감정을 적지 않은 날</span></div>` : `<div class="nost">이 기간에 적은 감정이 없어요.</div>`;
+  // 3) 감정 × 생활 영역
+  const hm = heatmapHTML(r);
+  box.innerHTML = seg + info +
+    acard('trend','날짜별 흐름','기분 · 기복 · 수면 · 컨디션 · 두통', trend) +
+    acard('emo','감정별 흐름','감정을 골라 반복을 살펴봐요', pick+etrend) +
+    acard('hm','감정과 생활 영역','함께 기록된 정도', hm);
+}
+function acard(key,title,sub,body){
+  return `<div class="mcard${ana.open.has(key)?' open':''}"><button data-ana-open="${key}"><span>${title}</span><small>${sub}</small><span class="chev">▾</span></button><div class="mb">${body}</div></div>`;
+}
+function coMatrix(r){
+  const set=new Set(r.dates), cell=new Map();
+  for(const e of mood.entries){
+    if(!set.has(e.date) || !e.emotions || !e.areas.length) continue;
+    for(const k in e.emotions) for(const a of e.areas){
+      const key=k+'|'+a; let m=cell.get(key); if(!m){ m=new Map(); cell.set(key,m); }
+      m.set(e.date, Math.max(m.get(e.date)||0, e.emotions[k]));
+    }
+  }
+  return cell;
+}
+function cellStat(m){ let sum=0, strong=0; for(const v of m.values()){ sum+=v; if(v===3) strong++; } return {freq:m.size, avg:sum/m.size, strong}; }
+function heatmapHTML(r){
+  const cell=coMatrix(r); const EM=emoMap(), AM=areaMap();
+  const segs = `<div class="seg" data-noswipe><button data-hm-mode="freq" class="${ana.hmMode==='freq'?'on':''}">함께 적은 날 수</button><button data-hm-mode="avg" class="${ana.hmMode==='avg'?'on':''}">평균 강도</button></div>
+    <div class="seg small" data-noswipe><button data-hm-grp="all" class="${ana.hmGrp==='all'?'on':''}">전체</button>${GROUPS.map(g=>`<button data-hm-grp="${g.k}" class="${ana.hmGrp===g.k?'on':''}">${g.name}</button>`).join('')}</div>`;
+  if(!cell.size) return segs+`<div class="nost">이 기간에 감정과 생활 영역을 함께 적은 기록이 없어요.</div>`;
+  const emoIds=new Set(), areaIds=new Set();
+  for(const key of cell.keys()){ const [k,a]=key.split('|'); emoIds.add(k); areaIds.add(a); }
+  const rows=mood.emotions.filter(e=>emoIds.has(e.id) && (ana.hmGrp==='all'||e.group===ana.hmGrp));
+  const cols=mood.areas.filter(a=>areaIds.has(a.id));
+  if(!rows.length) return segs+`<div class="nost">이 감정군은 이 기간에 생활 영역과 함께 적은 기록이 없어요.</div>`;
+  let maxF=1; for(const m of cell.values()) maxF=Math.max(maxF,m.size);
+  let g=`<div class="hm" style="grid-template-columns:62px repeat(${cols.length},minmax(0,1fr))" data-noswipe><span></span>`+cols.map(a=>`<span class="hh">${esc(a.short||a.name.slice(0,2))}</span>`).join('');
+  for(const e of rows){
+    const gc=grpOf(e.group).c[2];
+    g+=`<span class="hr">${esc(e.name)}</span>`;
+    for(const a of cols){
+      const m=cell.get(e.id+'|'+a.id);
+      if(!m){ g+=`<span class="hc hz"></span>`; continue; }
+      const s=cellStat(m), val=ana.hmMode==='freq'?s.freq:s.avg;
+      const alpha = ana.hmMode==='freq' ? .18+.82*(s.freq/maxF) : .18+.82*((s.avg-1)/2);
+      g+=`<button class="hc" data-hm="${esc(e.id)}|${esc(a.id)}" style="background:${hex2rgba(gc,alpha.toFixed(2))}">${ana.hmMode==='freq'?val:val.toFixed(1)}</button>`;
+    }
+  }
+  g+='</div>';
+  return segs+g+`<div class="note">한 기록 안에서 감정과 영역을 함께 고른 경우만 셌어요. 같은 날 따로 쓴 기록끼리는 묶지 않아요. 같은 날 같은 조합은 하루로 세고, 강도는 그날의 가장 강한 값이에요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요. 칸을 누르면 자세히 보여요. 영역 이름: ${cols.map(a=>`${esc(a.short||'')}=${esc(a.name)}`).join(', ')}</div>`;
+}
+
+/* ======================================================================
+   하루 기록 · 추가 기록 입력창
+   ====================================================================== */
+function draftOf(e, kind){
+  return {mood:e?e.mood:null, fluct:e?e.fluct:null, sleep:e?e.sleep:null, body:e?e.body:null,
+    emo: e&&e.emotions ? {...e.emotions} : {}, noEmo: !!(e && e.emotions && !Object.keys(e.emotions).length),
+    areas: new Set(e?e.areas:[]), memo: e?e.memo:'', time: e&&e.time ? e.time : (kind==='extra'?nowHM():null)};
+}
+function openEntry(date, id, kind){
+  let e=null;
+  if(id) e=mood.entries.find(x=>x.id===id)||null;
+  else if(kind!=='extra') e=indexEntries().get(date)?.daily||null;
+  const k = e ? e.kind : (kind||'daily');
+  openSheet('', {type:'entry', date, id:e?e.id:null, kind:k, draft:draftOf(e,k), dirty:false, armed:false});
+  renderEntrySheet(true);
+}
+function lvButtons(set, cur, cols, lbls){
+  return `<div class="lv l${cols.length}">${cols.map((c,i)=>`<button type="button" data-set="${set}" data-v="${i+1}" class="${cur===i+1?'on':''}" aria-pressed="${cur===i+1}">${hlSVG(hash(set+i),c,'')}<span>${lbls[i]}</span>${cols.length===5?`<b>${i+1}</b>`:''}</button>`).join('')}</div>`;
+}
+function renderEntrySheet(first){
+  const c=sheetCtx; if(!c || c.type!=='entry') return;
+  const d=c.draft, p=parse(c.date), isD=c.kind==='daily';
+  const EM=emoMap();
+  // 숨긴 감정도 이 기록에서 고른 것이면 보여 줌
+  const shown=mood.emotions.filter(e=>!e.hidden || d.emo[e.id]);
+  let emoHTML='';
+  for(const g of GROUPS){
+    const list=shown.filter(e=>e.group===g.k); if(!list.length) continue;
+    emoHTML+=`<div class="eg"><span class="egn"><span class="sw">${hlSVG(hash('g'+g.k),g.c[1],'')}</span>${g.name}</span><div class="chips">`+
+      list.map(e=>{ const lv=d.emo[e.id]||0;
+        return `<button type="button" class="chip${lv?' on':''}" data-emo="${esc(e.id)}" aria-label="${esc(e.name)} ${lv?INT_LBL[lv-1]:'선택 안 함'}">${lv?hlSVG(hash(e.id+c.date),g.c[lv-1],''):''}<span>${esc(e.name)}</span>${lv?`<em>${'●'.repeat(lv)}${'○'.repeat(3-lv)}</em>`:''}</button>`; }).join('')+`</div></div>`;
+  }
+  const areasShown=mood.areas.filter(a=>!a.hidden || d.areas.has(a.id));
+  const areaHTML=areasShown.map(a=>{ const on=d.areas.has(a.id);
+    return `<button type="button" class="chip${on?' on':''}" data-area="${esc(a.id)}" aria-pressed="${on}">${on?hlSVG(hash(a.id+c.date),'#E9DA9F',''):''}<span>${on?'✓ ':''}${esc(a.name)}</span></button>`; }).join('');
+  let extrasHTML='';
+  if(isD){
+    const day=indexEntries().get(c.date);
+    const xs=day?day.extras:[];
+    extrasHTML=`<div class="fld">이날의 추가 기록 ${xs.length?`<small>${xs.length}개</small>`:''}</div>`+
+      xs.map(x=>`<button type="button" class="xl" data-xopen="${esc(x.id)}"><b>${x.time||'시각 없음'}</b><span>${summaryOf(x,EM)}</span><span class="chev">›</span></button>`).join('')+
+      `<button type="button" class="addcard small" data-act="addx">＋ 추가 기록 남기기 <small>특별한 일이나 감정 변화가 있었을 때</small></button>`;
+  }
+  const html=`<h3>${p.m}월 ${p.d}일 (${wdOf(c.date)}) <small class="kind">${isD?'하루 기록':'추가 기록'}</small></h3>
+    ${isD?'':`<label class="fld" for="xTime">경험한 시각</label><input class="txt" id="xTime" type="time" value="${d.time||''}">`}
+    ${isD?`<div class="fld">기분 <small>하루 전체</small></div>${lvButtons('mood',d.mood,MOOD_COL,MOOD_LBL)}
+    <div class="fld">감정 기복 <small>하루 중 감정이 변한 정도</small></div>${lvButtons('fluct',d.fluct,FLUC_COL,FLUC_LBL)}
+    <div class="fld">수면의 질 <small>지난밤부터 오늘 아침까지</small></div>${lvButtons('sleep',d.sleep,SLEEP_COL,L3)}
+    <div class="fld">신체 컨디션</div>${lvButtons('body',d.body,BODY_COL,L3)}`:''}
+    <div class="fld">느낀 감정 <small>누를 때마다 약함 → 보통 → 강함 → 해제</small></div>
+    <div class="emos">${emoHTML}</div>
+    <button type="button" class="tgl" data-act="noemo"><i>${d.noEmo&&!Object.keys(d.emo).length?'✓':''}</i>특별히 떠오르는 감정 없음</button>
+    <div class="fld">관련 있다고 느낀 영역 <small>여러 개 골라도 돼요</small></div>
+    <div class="chips">${areaHTML}</div>
+    <label class="fld" for="xMemo">메모 <small>적지 않아도 돼요</small></label>
+    <textarea class="txt memo" id="xMemo" rows="3" maxlength="5000" placeholder="기억하고 싶은 일, 생각, 몸 상태…">${esc(d.memo)}</textarea>
+    ${extrasHTML}
+    <div class="note">모든 항목은 골라도 되고 비워 둬도 돼요. 비워 둔 항목은 '기록 없음'으로 남아요.</div>
+    <div class="acts">${c.id?`<button class="b danger${c.armed?' armed':''}" data-act="xdel">${c.armed?'정말 삭제':'삭제'}</button>`:''}
+      <button class="b" data-act="xcancel">취소</button><button class="b pri" data-act="xsave">저장</button></div>`;
+  const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; if(!first) sh.scrollTop=st; else sh.scrollTop=0;
+}
+function summaryOf(e, EM){
+  const parts=[];
+  if(e.emotions){ const ks=Object.keys(e.emotions); parts.push(ks.length?ks.map(k=>`${esc(EM.get(k)?.name||k)}(${INT_LBL[e.emotions[k]-1]})`).join(' '):'감정 없음'); }
+  if(e.areas.length){ const AM=areaMap(); parts.push(e.areas.map(a=>esc(AM.get(a)?.name||a)).join('·')); }
+  if(e.memo) parts.push('메모');
+  return parts.join(' · ') || '내용 없음';
+}
+function draftEmpty(c){
+  const d=c.draft;
+  const emoNull = !Object.keys(d.emo).length && !d.noEmo;
+  return !d.mood && !d.fluct && !d.sleep && !d.body && emoNull && !d.areas.size && !d.memo.trim();
+}
+function saveEntry(quiet){
+  const c=sheetCtx; if(!c || c.type!=='entry') return false;
+  const d=c.draft;
+  if(draftEmpty(c)){ if(!quiet) toast('적은 내용이 없어요. 지우려면 삭제를 눌러 주세요'); return false; }
+  if(c.kind==='extra' && d.time && !RX_T.test(d.time)){ toast('시각을 확인해 주세요'); return false; }
+  const emotions = Object.keys(d.emo).length ? {...d.emo} : (d.noEmo ? {} : null);
+  const isD=c.kind==='daily', now=nowISO();
+  const fields = {mood:isD?d.mood:null, fluct:isD?d.fluct:null, sleep:isD?d.sleep:null, body:isD?d.body:null,
+    emotions, areas:[...d.areas], memo:d.memo.trim(), time:isD?(c.id?(mood.entries.find(x=>x.id===c.id)?.time??null):(c.date===todayStr()?nowHM():null)):(d.time||null)};
+  const before=JSON.stringify(mood.entries);
+  if(c.id){
+    const e=mood.entries.find(x=>x.id===c.id); if(!e) return false;
+    Object.assign(e, fields, {updatedAt:now});
+  }else{
+    const e={id:newId('m'), date:c.date, kind:c.kind, ...fields, createdAt:now, updatedAt:now};
+    mood.entries.push(e); c.id=e.id;
+  }
+  if(!saveMood()){ mood.entries=JSON.parse(before); toast('저장하지 못했어요. 저장 공간을 확인해 주세요'); return false; }
+  c.dirty=false;
+  return true;
+}
+function deleteEntry(){
+  const c=sheetCtx; if(!c || !c.id) return;
+  if(!c.armed){ c.armed=true; renderEntrySheet(); toast('한 번 더 누르면 이 기록을 지워요'); return; }
+  const before=mood.entries;
+  mood.entries=mood.entries.filter(x=>x.id!==c.id);
+  if(!saveMood()){ mood.entries=before; toast('지우지 못했어요'); return; }
+  closeSheet(); renderMood(); toast('기록을 지웠어요');
+}
+
+/* ======================================================================
+   감정 항목 · 생활 영역 · 두통 연결 관리
+   ====================================================================== */
+function emoMgrSheet(){
+  let h=`<h3>감정 항목 관리</h3><div class="note" style="margin-top:0">이름을 바꾸거나 숨겨도 지난 기록은 그대로 남아요. 숨긴 항목은 입력창에서만 빠져요.</div>`;
+  for(const g of GROUPS){
+    const list=mood.emotions.filter(e=>e.group===g.k); if(!list.length) continue;
+    h+=`<div class="fld"><span class="sw">${hlSVG(hash('g'+g.k),g.c[1],'')}</span> ${g.name}</div>`+
+      list.map(e=>`<button class="mi slim" data-emoedit="${esc(e.id)}"><span>${esc(e.name)}${e.hidden?' <small class="tag">숨김</small>':''}</span><span class="chev">›</span></button>`).join('');
+  }
+  h+=`<button class="addcard small" data-act="emoadd">＋ 감정 항목 추가</button><div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`;
+  openSheet(h,{type:'emoMgr'});
+}
+function emoEditSheet(id){
+  const e=id?mood.emotions.find(x=>x.id===id):null;
+  const ctx={type:'emoEdit', id, group:e?e.group:'calm', hidden:e?e.hidden:false};
+  openSheet('',ctx); renderEmoEdit(e?e.name:'');
+}
+function renderEmoEdit(name){
+  const c=sheetCtx;
+  const nm = name!==undefined ? name : ($('eName')?$('eName').value:'');
+  $('sheet').innerHTML=`<h3>${c.id?'감정 항목 고치기':'새 감정 항목'}</h3>
+    <label class="fld" for="eName">이름</label><input class="txt" id="eName" maxlength="12" value="${esc(nm)}" placeholder="예) 서운함" autocomplete="off">
+    <div class="fld">감정군 (색)</div><div class="grp">${GROUPS.map(g=>`<button type="button" data-grp="${g.k}" class="${c.group===g.k?'on':''}">${hlSVG(hash('gp'+g.k),g.c[1],'')}<span>${g.name}</span></button>`).join('')}</div>
+    <button type="button" class="tgl" data-act="ehide"><i>${c.hidden?'✓':''}</i>입력창에서 숨기기</button>
+    <div class="acts"><button class="b" data-act="emomgr">취소</button><button class="b pri" data-act="esave">저장</button></div>`;
+}
+function saveEmoEdit(){
+  const c=sheetCtx, name=$('eName').value.trim();
+  if(!name){ toast('이름을 적어 주세요'); return; }
+  const before=JSON.stringify(mood.emotions);
+  if(c.id){ const e=mood.emotions.find(x=>x.id===c.id); e.name=name; e.group=c.group; e.hidden=c.hidden; }
+  else mood.emotions.push({id:newId('e'), name, group:c.group, hidden:c.hidden, builtin:false});
+  if(!saveMood()){ mood.emotions=JSON.parse(before); toast('저장하지 못했어요'); return; }
+  renderMood(); emoMgrSheet(); toast('저장했어요');
+}
+function areaMgrSheet(){
+  const h=`<h3>생활 영역 관리</h3><div class="note" style="margin-top:0">이름을 바꾸거나 숨겨도 지난 기록은 그대로 남아요.</div>`+
+    mood.areas.map(a=>`<button class="mi slim" data-areaedit="${esc(a.id)}"><span>${esc(a.name)} <small>(${esc(a.short)})</small>${a.hidden?' <small class="tag">숨김</small>':''}</span><span class="chev">›</span></button>`).join('')+
+    `<button class="addcard small" data-act="areaadd">＋ 생활 영역 추가</button><div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`;
+  openSheet(h,{type:'areaMgr'});
+}
+function areaEditSheet(id){
+  const a=id?mood.areas.find(x=>x.id===id):null;
+  openSheet(`<h3>${a?'생활 영역 고치기':'새 생활 영역'}</h3>
+    <label class="fld" for="aName">이름</label><input class="txt" id="aName" maxlength="12" value="${a?esc(a.name):''}" placeholder="예) 공부·자격증" autocomplete="off">
+    <label class="fld" for="aShort">짧은 이름 <small>분석표 머리글 (2~3자)</small></label><input class="txt" id="aShort" maxlength="3" value="${a?esc(a.short):''}" autocomplete="off">
+    <button type="button" class="tgl" data-act="ahide"><i>${a&&a.hidden?'✓':''}</i>입력창에서 숨기기</button>
+    <div class="acts"><button class="b" data-act="areamgr">취소</button><button class="b pri" data-act="asave">저장</button></div>`,{type:'areaEdit', id, hidden:a?a.hidden:false});
+}
+function saveAreaEdit(){
+  const c=sheetCtx, name=$('aName').value.trim(); let short=$('aShort').value.trim();
+  if(!name){ toast('이름을 적어 주세요'); return; }
+  if(!short) short=name.replace(/[·\s]/g,'').slice(0,2);
+  const before=JSON.stringify(mood.areas);
+  if(c.id){ const a=mood.areas.find(x=>x.id===c.id); a.name=name; a.short=short; a.hidden=c.hidden; }
+  else mood.areas.push({id:newId('a'), name, short, hidden:c.hidden, builtin:false});
+  if(!saveMood()){ mood.areas=JSON.parse(before); toast('저장하지 못했어요'); return; }
+  renderMood(); areaMgrSheet(); toast('저장했어요');
+}
+function headLinkSheet(){
+  const cur=settings.headache, h=headacheHabit();
+  const opt=(v,label,sub)=>`<button class="mi slim${cur===v?' sel':''}" data-hlink="${esc(v)}"><span>${label}${sub?`<small>${sub}</small>`:''}</span><span class="chev">${cur===v?'✓':''}</span></button>`;
+  openSheet(`<h3>두통 기록 연결</h3>
+    <div class="note" style="margin-top:0">감정 기록장은 습관 기록장의 두통 칸을 <b>읽기만</b> 해요. 두통은 지금처럼 습관 기록장에서 칠하고, 고치면 분석에 바로 반영돼요.</div>
+    ${opt('auto','자동으로 찾기',`이름이 'Headache' 또는 '두통'인 습관${cur==='auto'?` · 지금: ${h?esc(h.name):'찾지 못함'}`:''}`)}
+    ${state.habits.map(x=>opt(x.id,esc(x.name),'')).join('')}
+    ${opt('','연결하지 않기','분석에서 두통을 보여 주지 않아요')}
+    <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`,{type:'hlink'});
+}
+
+/* ======================================================================
+   메뉴
+   ====================================================================== */
+function menuSheet(){
+  const hh=headacheHabit();
+  let snap=null; try{ snap=JSON.parse(localStorage.getItem(SNAP_KEY)||'null'); }catch(e){}
+  openSheet(`<h3>메뉴</h3>
+    <div class="mgrp">기록 항목</div>
+    <button class="mi" data-act="emomgr"><span class="ic">◐</span><span>감정 항목 관리<small>감정 이름 바꾸기 · 추가 · 숨기기</small></span></button>
+    <button class="mi" data-act="areamgr"><span class="ic">▦</span><span>생활 영역 관리<small>영역 이름 바꾸기 · 추가 · 숨기기</small></span></button>
+    <button class="mi" data-act="hlink"><span class="ic">✎</span><span>두통 기록 연결<small>지금: ${hh?esc(hh.name):'연결 안 됨'} (습관 기록장에서 읽기만 해요)</small></span></button>
+    <div class="note">습관은 습관 기록장에서 이름을 눌러 고치고, '＋ 습관 추가'로 만들어요.</div>
+    <div class="mgrp">페이지 넘김</div>
+    <button class="tgl" data-act="tsound"><i>${settings.sound?'✓':''}</i>넘길 때 종이 소리</button>
+    <button class="tgl" data-act="tanim"><i>${settings.anim?'✓':''}</i>넘길 때 움직임(애니메이션)</button>
+    <div class="mgrp">백업과 내보내기</div>
+    <button class="mi" data-act="backup"><span class="ic">⤓</span><span>전체 백업하기<small>모든 기록과 설정을 .json 파일 하나로 · 복원할 때 써요</small></span></button>
+    <button class="mi" data-act="restore"><span class="ic">⤒</span><span>백업에서 복원하기<small>백업 파일 내용을 확인한 뒤 합치거나 되살려요</small></span></button>
+    <button class="mi" data-act="csv"><span class="ic">▤</span><span>엑셀 분석용 내보내기<small>.csv 파일 · 엑셀에서 보고 분석하는 용도</small></span></button>
+    <button class="mi" data-act="ai"><span class="ic">✦</span><span>AI 심층 분석용 내보내기<small>.json 파일 · 직접 올려 분석받는 용도 (자동 전송 없음)</small></span></button>
+    ${snap?`<button class="mi" data-act="undoRestore"><span class="ic">↺</span><span>마지막 복원 전으로 되돌리기<small>${fmtDT(snap.at)}에 복원하기 직전 상태</small></span></button>`:''}
+    <div class="mgrp">앱</div>
+    ${installEvt?`<button class="mi" id="mInstall"><span class="ic">＋</span><span>앱으로 설치<small>앱 서랍과 홈 화면에 아이콘이 생겨요</small></span></button>`:''}
+    <button class="mi" id="mHome"><span class="ic">⌂</span><span>홈 화면에 바로가기 만들기<small>갤럭시 기준 방법 안내</small></span></button>
+    <div class="acts"><button class="b" id="sClose">닫기</button></div>`,{type:'menu'});
+}
+
+/* ======================================================================
+   파일 내려받기 · 전체 백업
+   ====================================================================== */
+function download(name, text, type){
+  const blob=new Blob([text],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 15000);
+}
+const countChecks = s => s.habits.reduce((n,h)=>n+Object.keys(s.checks[h.id]||{}).filter(k=>s.checks[h.id][k]).length,0);
+function checkRange(s){ let a=null,b=null; for(const h of s.habits){ for(const k in (s.checks[h.id]||{})){ if(!a||k<a)a=k; if(!b||k>b)b=k; } } return [a,b]; }
+function entryRange(list){ let a=null,b=null; for(const e of list){ if(!a||e.date<a)a=e.date; if(!b||e.date>b)b=e.date; } return [a,b]; }
+function fullBackupObj(){
+  return {app:'habit-ledger', format:FULL_FORMAT, formatVersion:FULL_VER,
+    exportedAt:todayStr(), createdAt:nowISO(), timezone:TZ,
+    note:'습관 기록장 + 감정 기록장 전체 백업. 앱의 메뉴 → 백업에서 복원하기로 되살려요. 감정 기록과 메모가 들어 있으니 공유하지 마세요.',
+    // 아래 세 항목은 이전 버전 앱의 '백업 불러오기'도 읽을 수 있는 기존 형식 그대로
+    v:state.v||1, habits:state.habits, checks:state.checks, lastBackup:state.lastBackup||null,
+    mood:{v:mood.v, emotions:mood.emotions, areas:mood.areas, entries:mood.entries},
+    settings:{sound:settings.sound, anim:settings.anim, headache:settings.headache},
+    counts:{habits:state.habits.length, checkedCells:countChecks(state), moodEntries:mood.entries.length}};
+}
+function doBackup(){
+  const name=`습관기록장-전체백업-${stamp()}.json`;
+  download(name, JSON.stringify(fullBackupObj(),null,1), 'application/json');
+  openSheet(`<h3>백업 파일을 확인해 주세요</h3>
+    <div class="note" style="font-size:19px;margin-top:0">파일 이름<br><b class="fname">${esc(name)}</b></div>
+    <ol class="steps"><li><b>내 파일</b> 앱 → <b>다운로드</b> 폴더를 열어요.</li><li>위 이름의 파일이 있는지 봐요.</li><li>있으면 <b>확인했어요</b>를 눌러 주세요. 마지막 백업 날짜가 그때 기록돼요.</li></ol>
+    <div class="note">이 파일에는 감정 기록과 메모가 들어 있어요. 컴퓨터나 클라우드에 따로 보관하고, 다른 사람에게 보내지 않도록 주의하세요.</div>
+    <div class="acts"><button class="b" data-act="bkmiss">안 보여요</button><button class="b pri" data-act="bkok">확인했어요</button></div>`,{type:'bkcheck', name});
+}
+function bkMissSheet(){
+  openSheet(`<h3>파일이 안 보일 때</h3>
+    <ol class="steps"><li>화면 위에서 아래로 쓸어내려 <b>다운로드 알림</b>이 있는지 봐요.</li>
+    <li><b>Chrome</b> → 오른쪽 위 <b>⋮</b> → <b>다운로드</b> 목록에서 찾아봐요.</li>
+    <li>저장 공간이 부족하면 저장되지 않을 수 있어요.</li></ol>
+    <div class="note">파일을 찾기 전까지는 백업이 끝난 것으로 기록하지 않아요.</div>
+    <div class="acts"><button class="b" id="sClose">닫기</button><button class="b pri" data-act="backup">다시 받기</button></div>`,{type:'bkmiss'});
+}
+function footHTML(){
+  const lb=settings.lastFullBackup;
+  const txt = lb ? `${fmtDT(lb)} (파일 확인)` : state.lastBackup ? `${state.lastBackup.replace(/-/g,'.')} (이전 방식)` : '없음';
+  return `기록은 이 휴대폰 안에만 저장돼요. 마지막 백업: ${txt} · <button data-act="backup">지금 백업</button>`;
+}
+
+/* ======================================================================
+   복원 (기존 형식 + 전체 백업 형식)
+   ====================================================================== */
+function cleanHabit(d){ // 이전 버전의 불러오기와 같은 규칙
+  const habits=d.habits.slice(0,MAX).filter(h=>h&&h.id&&h.name).map(h=>({id:String(h.id),name:String(h.name).slice(0,16),color:PALETTE.some(p=>p.k===h.color)?h.color:'sage',start:RX_D.test(h.start)?h.start:todayStr(),created:h.created||h.start||todayStr()}));
+  const checks={};
+  for(const h of habits){ checks[h.id]={}; const c=d.checks[h.id]||{}; for(const k in c){ if(c[k] && RX_D.test(k)) checks[h.id][k]=1; } }
+  return {v:1, habits, checks, lastBackup:typeof d.lastBackup==='string'?d.lastBackup:null};
+}
+function parseBackup(text){
+  let d; try{ d=JSON.parse(text); }catch(e){ return {error:'JSON 파일이 아니거나 내용이 손상되었어요.'}; }
+  if(!d || typeof d!=='object' || Array.isArray(d)) return {error:'백업 파일 내용을 읽을 수 없어요.'};
+  if(d.format===AI_FORMAT) return {error:'AI 분석용 파일은 복원에 쓸 수 없어요. 전체 백업 파일을 골라 주세요.'};
+  const hasHabit = Array.isArray(d.habits) && d.checks && typeof d.checks==='object';
+  const hasMood = d.mood && typeof d.mood==='object' && Array.isArray(d.mood.entries);
+  if(!hasHabit && !hasMood) return {error:'습관 기록장 백업 파일이 아니에요.'};
+  const full = d.format===FULL_FORMAT;
+  if(full && Number(d.formatVersion)>FULL_VER) return {error:'더 새로운 버전의 앱에서 만든 백업이에요. 앱을 먼저 업데이트해 주세요.'};
+  const p={full, ver: full ? Number(d.formatVersion)||FULL_VER : 1, createdAt: d.createdAt || d.exportedAt || null};
+  if(hasHabit) p.habit=cleanHabit(d);
+  if(hasMood){ const r=cleanMood(d.mood); p.mood=r.mood; p.moodDropped=r.dropped; }
+  if(full && d.settings && typeof d.settings==='object') p.settings=d.settings;
+  return p;
+}
+const canon = e => JSON.stringify([e.date,e.kind,e.time,e.mood,e.fluct,e.sleep,e.body,e.emotions?Object.keys(e.emotions).sort().map(k=>[k,e.emotions[k]]):null,[...e.areas].sort(),e.memo]);
+function planMerge(p){
+  const out={};
+  if(p.habit){
+    const cur=new Map(state.habits.map(h=>[h.id,h])); let room=MAX-state.habits.length;
+    const r={same:0,addHabits:0,skipHabits:[],addChecks:0,onlyCur:0,diffInfo:0};
+    for(const h of p.habit.habits){
+      const c=cur.get(h.id), fc=p.habit.checks[h.id]||{};
+      if(c){ r.same++; if(c.name!==h.name||c.color!==h.color||c.start!==h.start) r.diffInfo++;
+        const cc=state.checks[h.id]||{}; for(const k in fc) if(!cc[k]) r.addChecks++; for(const k in cc) if(cc[k]&&!fc[k]) r.onlyCur++; }
+      else if(room>0){ room--; r.addHabits++; r.addChecks+=Object.keys(fc).length; }
+      else r.skipHabits.push(h.name);
+    }
+    out.habit=r;
+  }
+  if(p.mood){
+    const cur=new Map(mood.entries.map(e=>[e.id,e])); const daily=new Set(mood.entries.filter(e=>e.kind==='daily').map(e=>e.date));
+    const r={add:0,same:0,conflict:0,conflictDates:[],addEmo:0,addArea:0};
+    for(const e of p.mood.entries){
+      const c=cur.get(e.id);
+      if(c){ if(canon(c)===canon(e)) r.same++; else { r.conflict++; r.conflictDates.push(e.date); } }
+      else if(e.kind==='daily' && daily.has(e.date)){ r.conflict++; r.conflictDates.push(e.date); }
+      else { r.add++; if(e.kind==='daily') daily.add(e.date); }
+    }
+    const EM=emoMap(), AM=areaMap();
+    r.addEmo=p.mood.emotions.filter(x=>!EM.has(x.id)).length; r.addArea=p.mood.areas.filter(x=>!AM.has(x.id)).length;
+    out.mood=r;
+  }
+  return out;
+}
+function importFile(file){
+  if(file.size>30*1024*1024){ toast('파일이 너무 커요'); return; }
+  const rd=new FileReader();
+  rd.onerror=()=>toast('파일을 읽지 못했어요');
+  rd.onload=()=>{
+    const p=parseBackup(String(rd.result));
+    if(p.error){ openSheet(`<h3>복원할 수 없는 파일이에요</h3><div class="note" style="font-size:19px">${esc(p.error)}</div><div class="note">지금 기록은 아무것도 바뀌지 않았어요.</div><div class="acts"><button class="b" id="sClose">닫기</button></div>`,{type:'rerr'}); return; }
+    openSheet('',{type:'restore', p, mode:'merge', parts:{habit:!!p.habit, mood:!!p.mood, settings:false}, armed:false, plan:planMerge(p)});
+    renderRestoreSheet();
+  };
+  rd.readAsText(file);
+}
+function renderRestoreSheet(){
+  const c=sheetCtx, p=c.p, pl=c.plan;
+  const hr=p.habit?checkRange(p.habit):null, mr=p.mood?entryRange(p.mood.entries):null;
+  const rng=r=>r&&r[0]?`${r[0].replace(/-/g,'.')} ~ ${r[1].replace(/-/g,'.')}`:'기록 없음';
+  const moodN=p.mood?p.mood.entries.length:0, dN=p.mood?p.mood.entries.filter(e=>e.kind==='daily').length:0;
+  let h=`<h3>백업에서 복원하기</h3>
+    <div class="kv"><span>만든 때</span><b>${esc(fmtDT(p.createdAt))}</b></div>
+    <div class="kv"><span>형식</span><b>${p.full?`전체 백업 (버전 ${p.ver})`:'이전 형식 (습관 기록장만)'}</b></div>
+    <div class="kv"><span>습관 기록장</span><b>${p.habit?`습관 ${p.habit.habits.length}개 · 칠한 칸 ${countChecks(p.habit)}개<br><small>${rng(hr)}</small>`:'들어 있지 않음'}</b></div>
+    <div class="kv"><span>감정 기록장</span><b>${p.mood?`기록 ${moodN}건 (하루 ${dN} · 추가 ${moodN-dN})<br><small>${rng(mr)}</small>`:'들어 있지 않음'}</b></div>
+    ${p.moodDropped?`<div class="warn">읽을 수 없는 감정 기록 ${p.moodDropped}건은 빼고 읽었어요.</div>`:''}
+    <div class="kv"><span>지금 이 휴대폰</span><b>습관 ${state.habits.length}개 · 칸 ${countChecks(state)}개 · 감정 기록 ${mood.entries.length}건</b></div>
+    <div class="fld">복원 방법</div>
+    <div class="seg"><button data-rmode="merge" class="${c.mode==='merge'?'on':''}">합치기</button><button data-rmode="full" class="${c.mode==='full'?'on':''}">전체 복원</button></div>`;
+  if(c.mode==='merge'){
+    h+=`<div class="note" style="margin-top:0">지금 기록은 그대로 두고, 백업에만 있는 기록을 더해요. 같은 기록은 두 번 넣지 않아요.</div><ul class="plan">`;
+    if(pl.habit){ const r=pl.habit;
+      h+=`<li>습관: 새 습관 ${r.addHabits}개, 새로 칠할 칸 ${r.addChecks}개 (같은 습관 ${r.same}개)</li>`;
+      if(r.onlyCur) h+=`<li>지금만 칠해진 칸 ${r.onlyCur}개는 그대로 둬요</li>`;
+      if(r.diffInfo) h+=`<li>이름·색·시작일이 다른 습관 ${r.diffInfo}개는 지금 설정을 유지해요</li>`;
+      if(r.skipHabits.length) h+=`<li class="w">습관이 ${MAX}개를 넘어서 ${esc(r.skipHabits.join(', '))}은(는) 더하지 못해요</li>`; }
+    if(pl.mood){ const r=pl.mood;
+      h+=`<li>감정: 새 기록 ${r.add}건 더하기, 이미 같은 기록 ${r.same}건</li>`;
+      if(r.addEmo||r.addArea) h+=`<li>새 감정 항목 ${r.addEmo}개, 새 생활 영역 ${r.addArea}개</li>`;
+      if(r.conflict) h+=`<li class="w">내용이 다른 기록 ${r.conflict}건(${esc([...new Set(r.conflictDates)].slice(0,5).map(d=>d.slice(5).replace('-','/')).join(', '))}${r.conflictDates.length>5?' 등':''})은 지금 것을 지키고 백업 것은 넣지 않아요</li>`; }
+    if(!p.mood) h+=`<li>이전 형식 파일이라 감정 기록장은 바뀌지 않아요</li>`;
+    h+=`</ul>`;
+  }else{
+    h+=`<div class="note" style="margin-top:0">고른 부분을 백업 파일 내용으로 <b>바꿔요</b>. 고르지 않은 부분은 그대로 둬요.</div>`;
+    const part=(k,label,warn,avail)=>avail?`<button class="tgl" data-rpart="${k}"><i>${c.parts[k]?'✓':''}</i>${label}${c.parts[k]&&warn?`<small class="w"> — ${warn}</small>`:''}</button>`:'';
+    h+=part('habit','습관 기록장',`지금 습관 ${state.habits.length}개·칸 ${countChecks(state)}개가 백업 내용으로 바뀌어요`,!!p.habit)+
+       part('mood','감정 기록장',`지금 감정 기록 ${mood.entries.length}건이 백업 내용으로 바뀌어요`,!!p.mood)+
+       part('settings','설정 (소리·움직임·두통 연결)','',!!p.settings);
+    if(!p.mood) h+=`<div class="note">이전 형식 파일이라 습관 기록장만 복원할 수 있어요. 감정 기록장은 그대로 둬요.</div>`;
+  }
+  h+=`<button class="mi" data-act="prebk"><span class="ic">⤓</span><span>먼저 지금 기록을 백업하기<small>권장 · 복원 전 상태를 파일로 받아 둬요</small></span></button>
+    <div class="note">복원 직전 상태는 휴대폰 안에도 한 번 더 저장해 두고, 메뉴의 '마지막 복원 전으로 되돌리기'로 되돌릴 수 있어요.</div>
+    <div class="acts"><button class="b" id="sClose">취소</button><button class="b pri${c.armed?' armed-pri':''}" data-act="rgo">${c.mode==='merge'?'합치기':(c.armed?'정말 바꾸기':'전체 복원')}</button></div>`;
+  const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=h; sh.scrollTop=st;
+}
+function writeAll(map){ // map: key -> 문자열. 하나라도 실패하면 모두 이전으로 되돌림
+  const prev={};
+  for(const k in map) prev[k]=localStorage.getItem(k);
+  try{
+    for(const k in map){ localStorage.setItem(k,map[k]); if(localStorage.getItem(k)!==map[k]) throw new Error('verify '+k); }
+    return true;
+  }catch(e){
+    for(const k in prev){ try{ prev[k]===null ? localStorage.removeItem(k) : localStorage.setItem(k,prev[k]); }catch(_){} }
+    return false;
+  }
+}
+function takeSnapshot(){
+  try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at:nowISO(), habit:localStorage.getItem(KEY), mood:localStorage.getItem(MKEY), settings:localStorage.getItem(SKEY)})); return true; }
+  catch(e){ return false; }
+}
+function reloadAll(){ state=load(); mood=loadMood(); settings=loadSettings(); }
+function runRestore(){
+  const c=sheetCtx, p=c.p;
+  if(c.mode==='full'){
+    if(!c.parts.habit && !c.parts.mood && !c.parts.settings){ toast('복원할 부분을 골라 주세요'); return; }
+    if(!c.armed){ c.armed=true; renderRestoreSheet(); toast('한 번 더 누르면 바꿔요'); return; }
+  }
+  const ns=JSON.parse(JSON.stringify(state)), nm=JSON.parse(JSON.stringify(mood)), nset=JSON.parse(JSON.stringify(settings));
+  const rep={habitsAdded:0, checksAdded:0, moodAdded:0, moodKept:0, emoAdded:0, areaAdded:0};
+  const writes={};
+  if(c.mode==='merge'){
+    if(p.habit){
+      for(const h of p.habit.habits){
+        const fc=p.habit.checks[h.id]||{};
+        let cur=ns.habits.find(x=>x.id===h.id);
+        if(!cur){ if(ns.habits.length>=MAX) continue; ns.habits.push({...h}); ns.checks[h.id]={}; rep.habitsAdded++; }
+        const cc=ns.checks[h.id]||(ns.checks[h.id]={});
+        for(const k in fc) if(fc[k] && !cc[k]){ cc[k]=1; rep.checksAdded++; }
+      }
+      writes[KEY]=JSON.stringify(ns);
+    }
+    if(p.mood){
+      const ids=new Set(nm.entries.map(e=>e.id)), daily=new Set(nm.entries.filter(e=>e.kind==='daily').map(e=>e.date));
+      const EM=new Set(nm.emotions.map(e=>e.id)), AM=new Set(nm.areas.map(a=>a.id));
+      for(const e of p.mood.emotions) if(!EM.has(e.id)){ nm.emotions.push(e); rep.emoAdded++; }
+      for(const a of p.mood.areas) if(!AM.has(a.id)){ nm.areas.push(a); rep.areaAdded++; }
+      for(const e of p.mood.entries){
+        if(ids.has(e.id) || (e.kind==='daily' && daily.has(e.date))){ const cur=nm.entries.find(x=>x.id===e.id); if(!cur || canon(cur)!==canon(e)) rep.moodKept++; continue; }
+        nm.entries.push(e); ids.add(e.id); if(e.kind==='daily') daily.add(e.date); rep.moodAdded++;
+      }
+      writes[MKEY]=JSON.stringify(nm);
+    }
+  }else{
+    if(c.parts.habit && p.habit){ const keep=state.lastBackup; Object.assign(ns,p.habit); ns.lastBackup=p.habit.lastBackup||keep; writes[KEY]=JSON.stringify(ns); }
+    if(c.parts.mood && p.mood) writes[MKEY]=JSON.stringify(p.mood);
+    if(c.parts.settings && p.settings){ const s=cleanSettings(p.settings, {...settings}); s.lastFullBackup=settings.lastFullBackup; writes[SKEY]=JSON.stringify(s); }
+  }
+  if(!Object.keys(writes).length){ toast('바뀌는 내용이 없어요'); return; }
+  const snapped=takeSnapshot();
+  const ok=writeAll(writes);
+  if(!ok){
+    reloadAll(); render();
+    openSheet(`<h3>복원하지 못했어요</h3><div class="note" style="font-size:19px">저장 중에 문제가 생겨서 <b>복원 전 상태로 되돌렸어요.</b> 지금 기록은 바뀌지 않았어요.</div><div class="acts"><button class="b" id="sClose">닫기</button></div>`,{type:'rerr'});
+    return;
+  }
+  reloadAll();
+  const t=parse(todayStr()); view={y:t.y,m:t.m}; mview={y:t.y,m:t.m};
+  render();
+  const lines = c.mode==='merge'
+    ? [p.habit?`습관 ${rep.habitsAdded}개, 칠한 칸 ${rep.checksAdded}개를 더했어요`:null,
+       p.mood?`감정 기록 ${rep.moodAdded}건을 더했어요${rep.moodKept?` (내용이 다른 ${rep.moodKept}건은 지금 것을 지켰어요)`:''}`:null,
+       (rep.emoAdded||rep.areaAdded)?`감정 항목 ${rep.emoAdded}개, 생활 영역 ${rep.areaAdded}개를 더했어요`:null]
+    : [writes[KEY]?'습관 기록장을 백업 내용으로 바꿨어요':null, writes[MKEY]?'감정 기록장을 백업 내용으로 바꿨어요':null, writes[SKEY]?'설정을 백업 내용으로 바꿨어요':null];
+  openSheet(`<h3>${c.mode==='merge'?'합쳤어요':'복원했어요'}</h3><ul class="plan">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
+    <div class="kv"><span>지금 기록</span><b>습관 ${state.habits.length}개 · 칠한 칸 ${countChecks(state)}개<br>감정 기록 ${mood.entries.length}건</b></div>
+    ${snapped?`<div class="note">마음에 들지 않으면 메뉴 → '마지막 복원 전으로 되돌리기'를 누르세요.</div>`:''}
+    <div class="acts"><button class="b pri" id="sClose">확인</button></div>`,{type:'rdone'});
+}
+function undoRestore(){
+  let s=null; try{ s=JSON.parse(localStorage.getItem(SNAP_KEY)||'null'); }catch(e){}
+  if(!s){ toast('되돌릴 상태가 없어요'); return; }
+  const c=sheetCtx;
+  if(!c || c.type!=='undo'){
+    openSheet(`<h3>마지막 복원 전으로 되돌리기</h3><div class="note" style="font-size:19px">${esc(fmtDT(s.at))}에 복원하기 직전 상태로 바꿔요. 그 뒤에 적은 기록은 사라질 수 있어요.</div>
+      <button class="mi" data-act="prebk"><span class="ic">⤓</span><span>먼저 지금 기록을 백업하기</span></button>
+      <div class="acts"><button class="b" id="sClose">취소</button><button class="b pri" data-act="undoRestore">되돌리기</button></div>`,{type:'undo'});
+    return;
+  }
+  const writes={};
+  if(typeof s.habit==='string') writes[KEY]=s.habit;
+  if(typeof s.mood==='string') writes[MKEY]=s.mood;
+  if(typeof s.settings==='string') writes[SKEY]=s.settings;
+  const ok=writeAll(writes);
+  if(ok && s.mood===null){ try{ localStorage.removeItem(MKEY); }catch(e){} }
+  reloadAll(); render(); closeSheet();
+  toast(ok?'복원 전 상태로 되돌렸어요':'되돌리지 못했어요. 지금 기록은 그대로예요');
+}
+
+/* ======================================================================
+   엑셀 분석용 CSV
+   ====================================================================== */
+function csvCell(v){
+  if(v===null || v===undefined) return '';
+  let s=String(v);
+  if(typeof v==='string' && /^[=+\-@\t\r]/.test(s)) s="'"+s;   // 엑셀이 수식으로 실행하지 않게
+  if(/[",\r\n]/.test(s)) s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+const toCSV = rows => '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+function exportRange(c, natural){
+  const today=todayStr();
+  if(c.range==='all') return natural[0] ? [natural[0], today] : null;
+  let a=c.from, b=c.to; if(!RX_D.test(a)||!RX_D.test(b)) return null;
+  if(b>today) b=today; if(a>b) return null; return [a,b];
+}
+function habitNatural(){ let a=null; for(const h of state.habits){ if(!a||h.start<a) a=h.start; } const r=checkRange(state); if(r[0]&&(!a||r[0]<a)) a=r[0]; return [a]; }
+function moodNatural(){ return [firstMoodDate()]; }
+function combinedNatural(){ const a=firstMoodDate(), hd=headacheDays(); let b=null; if(hd) for(const d of hd) if(!b||d<b) b=d; return [[a,b].filter(Boolean).sort()[0]||null]; }
+const lvTxt = (v, n) => v ? v : '';
+function csvHabit(c){
+  const r=exportRange(c, habitNatural()); if(!r) return null;
+  const hs=state.habits;
+  const rows=[['날짜','요일',...hs.map(h=>h.name)]];
+  for(const ds of datesBetween(r[0],r[1])) rows.push([ds, wdOf(ds), ...hs.map(h=>state.checks[h.id]&&state.checks[h.id][ds]?1:'')]);
+  return {rows, r, note:'1 = 칠함, 빈칸 = 칠한 기록 없음(안 했음과 기록 안 함을 구별할 수 없음)'};
+}
+function moodCols(){ return {E:mood.emotions, A:mood.areas}; }
+function csvDaily(c){
+  const r=exportRange(c, moodNatural()); if(!r) return null;
+  const idx=indexEntries(), {E,A}=moodCols();
+  const head=['날짜','요일','하루기록','기분(1-5)','감정기복(1-3)','수면의질(1-3)','신체컨디션(1-3)','감정상세기록',...E.map(e=>'감정:'+e.name),...A.map(a=>'영역:'+a.name),'추가기록수'];
+  if(c.memo) head.push('메모');
+  const rows=[head];
+  for(const ds of datesBetween(r[0],r[1])){
+    const d=idx.get(ds), e=d&&d.daily;
+    const er = e ? (e.emotions?1:0) : '';
+    rows.push([ds, wdOf(ds), e?1:0, e?lvTxt(e.mood):'', e?lvTxt(e.fluct):'', e?lvTxt(e.sleep):'', e?lvTxt(e.body):'', er,
+      ...E.map(x=> e&&e.emotions ? (e.emotions[x.id]||0) : ''),
+      ...A.map(x=> e ? (e.areas.includes(x.id)?1:0) : ''),
+      d?d.extras.length:0, ...(c.memo?[e?e.memo:'']:[])]);
+  }
+  return {rows, r};
+}
+function entriesIn(r){ return mood.entries.filter(e=>e.date>=r[0]&&e.date<=r[1]).sort((a,b)=>a.date.localeCompare(b.date)||(a.kind===b.kind?0:a.kind==='daily'?-1:1)||(a.time||'').localeCompare(b.time||'')); }
+function csvEntries(c){
+  const r=exportRange(c, moodNatural()); if(!r) return null;
+  const EM=emoMap(), AM=areaMap();
+  const head=['기록ID','날짜','요일','시각','유형','기분(1-5)','감정기복(1-3)','수면의질(1-3)','신체컨디션(1-3)','감정상세기록','감정(강도)','생활영역','입력시각','수정시각'];
+  if(c.memo) head.push('메모');
+  const rows=[head];
+  for(const e of entriesIn(r)) rows.push([e.id, e.date, wdOf(e.date), e.time||'', e.kind==='daily'?'하루기록':'추가기록', lvTxt(e.mood), lvTxt(e.fluct), lvTxt(e.sleep), lvTxt(e.body),
+    e.emotions?1:0, e.emotions?Object.keys(e.emotions).map(k=>`${EM.get(k)?.name||k}:${e.emotions[k]}`).join('; '):'',
+    e.areas.map(a=>AM.get(a)?.name||a).join('; '), e.createdAt||'', e.updatedAt||'', ...(c.memo?[e.memo]:[])]);
+  return {rows, r};
+}
+function csvLinks(c){
+  const r=exportRange(c, moodNatural()); if(!r) return null;
+  const EM=emoMap(), AM=areaMap();
+  const rows=[['기록ID','날짜','시각','유형','항목종류','항목ID','항목이름','감정군','강도(1-3)']];
+  for(const e of entriesIn(r)){
+    const kind=e.kind==='daily'?'하루기록':'추가기록';
+    if(e.emotions) for(const k in e.emotions){ const x=EM.get(k); rows.push([e.id,e.date,e.time||'',kind,'감정',k,x?x.name:k,x?grpOf(x.group).name:'',e.emotions[k]]); }
+    for(const a of e.areas) rows.push([e.id,e.date,e.time||'',kind,'생활영역',a,AM.get(a)?.name||a,'','']);
+  }
+  return {rows, r};
+}
+function csvCombined(c){
+  const r=exportRange(c, combinedNatural()); if(!r) return null;
+  const idx=indexEntries(), hd=headacheDays(), {E}=moodCols();
+  const head=['날짜','요일','두통기록','하루기록','기분(1-5)','감정기복(1-3)','수면의질(1-3)','신체컨디션(1-3)','감정상세기록(그날)',...E.map(e=>'감정최대:'+e.name),'추가기록수'];
+  const rows=[head];
+  for(const ds of datesBetween(r[0],r[1])){
+    const d=idx.get(ds), e=d&&d.daily, de=dayEmo(d);
+    rows.push([ds, wdOf(ds), hd?(hd.has(ds)?1:''):'', e?1:0, e?lvTxt(e.mood):'', e?lvTxt(e.fluct):'', e?lvTxt(e.sleep):'', e?lvTxt(e.body):'',
+      d?(de.detail?1:0):'', ...E.map(x=>de.detail?(de.emo[x.id]||0):''), d?d.extras.length:0]);
+  }
+  return {rows, r};
+}
+const CSV_KINDS = {
+  habit:   {fn:csvHabit,    name:'습관기록',        title:'습관 기록장 (날짜별)',             sub:'모든 습관 · Headache · Bio rythme 포함'},
+  daily:   {fn:csvDaily,    name:'감정-일별',       title:'감정 기록 · 날짜별 하루 기록',      sub:'기분·기복·수면·컨디션·감정·영역'},
+  entries: {fn:csvEntries,  name:'감정-개별기록',   title:'감정 기록 · 기록 하나하나',         sub:'하루 기록과 추가 기록을 모두 한 줄씩'},
+  links:   {fn:csvLinks,    name:'감정-기록별연결', title:'기록별 감정·영역 연결표',           sub:'기록ID로 묶인 감정과 영역 (긴 형식)'},
+  combined:{fn:csvCombined, name:'감정-두통-통합',  title:'감정 + 두통 날짜별 통합',           sub:'두통 있는 날은 감정 기록이 없어도 포함'}
+};
+function rangeControls(c){
+  return `<div class="fld">기간</div><div class="seg"><button data-xrange="all" class="${c.range==='all'?'on':''}">전체 기간</button><button data-xrange="pick" class="${c.range==='pick'?'on':''}">기간 정하기</button></div>
+    ${c.range==='pick'?`<div class="dr"><input class="txt" type="date" id="xFrom" value="${c.from}" max="${todayStr()}"><span>~</span><input class="txt" type="date" id="xTo" value="${c.to}" max="${todayStr()}"></div>`:''}
+    <button type="button" class="tgl" data-act="xmemo"><i>${c.memo?'✓':''}</i>자유 메모 포함하기 <small>(기본은 빼요)</small></button>`;
+}
+function csvSheet(){
+  const c = sheetCtx && sheetCtx.type==='csv' ? sheetCtx : {type:'csv', range:'all', from:addDays(todayStr(),-89), to:todayStr(), memo:false};
+  const html=`<h3>엑셀 분석용 내보내기</h3>
+    <div class="note" style="margin-top:0">CSV 파일은 엑셀에서 기록을 보고 분석하는 용도예요. <b>앱을 되살릴 때는 '전체 백업' 파일을 써요.</b> 내보내기는 기록을 바꾸지 않아요.</div>
+    ${rangeControls(c)}
+    <div class="fld">파일 고르기 <small>누르면 바로 내려받아요</small></div>
+    ${Object.entries(CSV_KINDS).map(([k,v])=>`<button class="mi slim" data-csv="${k}"><span>${v.title}<small>${v.sub}</small></span><span class="chev">⤓</span></button>`).join('')}
+    <div class="note">빈칸은 '기록 없음'이에요. 0은 '감정을 적었지만 그 감정은 고르지 않음' 또는 '고르지 않은 영역'이에요. 기분 1~5, 기복·수면·컨디션 1~3, 감정 강도 1(약함)~3(강함).</div>
+    <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`;
+  if(sheetCtx===c){ const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st; } else openSheet(html,c);
+}
+function doCSV(k){
+  const c=sheetCtx, K=CSV_KINDS[k];
+  const out=K.fn(c);
+  if(!out){ toast(c.range==='pick'?'기간을 확인해 주세요':'내보낼 기록이 없어요'); return; }
+  const name=`습관기록장-${K.name}-${out.r[0].replace(/-/g,'')}-${out.r[1].replace(/-/g,'')}${c.memo&&k!=='habit'&&k!=='links'&&k!=='combined'?'-메모포함':''}.csv`;
+  download(name, toCSV(out.rows), 'text/csv;charset=utf-8');
+  toast(`${out.rows.length-1}줄을 내려받기 시작했어요 · 다운로드 폴더에서 확인하세요`);
+}
+
+/* ======================================================================
+   AI 심층 분석용 통합 JSON
+   ====================================================================== */
+function aiGuide(hh){
+  return {
+    purpose:'개인의 자기 관찰용 감정·신체 상태 기록입니다. 평가나 진단이 아니라 반복 패턴과 연관성을 함께 살펴보기 위한 원본 데이터입니다.',
+    timezone:'모든 날짜와 시각은 한국 표준시(Asia/Seoul, UTC+9) 기준입니다. date는 그 기록이 속한 날짜입니다.',
+    scales:{
+      mood:{meaning:'하루 전체의 전반적인 기분 (하루 기록에만 있음)', values:{1:'매우 나쁨',2:'나쁨',3:'보통',4:'좋음',5:'매우 좋음'}},
+      fluctuation:{meaning:'하루 중 감정이 변한 정도에 대한 주관적 느낌. 기분이 좋았는지와는 별개', values:{1:'거의 없음',2:'다소 있음',3:'심함'}},
+      sleep:{meaning:'전날 밤부터 당일 아침까지의 주관적 수면의 질 (수면 시간은 기록하지 않음)', values:{1:'나쁨',2:'보통',3:'좋음'}},
+      body:{meaning:'당일의 전반적인 신체 컨디션', values:{1:'나쁨',2:'보통',3:'좋음'}},
+      emotionIntensity:{meaning:'개별 감정의 강도', values:{1:'약함',2:'보통',3:'강함'}}
+    },
+    missingData:'null은 기록하지 않았다는 뜻입니다. 0점, 보통, 감정 없음으로 해석하지 마세요. 기록이 없는 날을 보간하지 마세요.',
+    emotionsRecorded:'emotionsRecorded=false(emotions가 비어 있고 상세 기록 안 함): 그 기록에서는 감정을 자세히 적지 않았으므로 어떤 감정이 있었는지 알 수 없습니다. emotionsRecorded=true이고 emotions가 빈 목록: 감정을 확인했지만 특별한 감정이 없었다고 적은 경우입니다. emotionsRecorded=true일 때 목록에 없는 감정은 그 기록에서 고르지 않은 감정입니다.',
+    entryKinds:{daily:'하루 기록: 하루에 하나. 기분·기복·수면·컨디션은 이 기록에만 있습니다.', extra:'추가 기록: 특별한 감정 변화나 사건이 있을 때 남긴 기록. time은 사용자가 경험했다고 적은 시각입니다. 하루 기록을 덮어쓰지 않습니다.'},
+    areas:'생활 영역은 사용자가 그 기록과 관련 있다고 느낀 영역입니다. 원인을 확정한 것이 아닙니다.',
+    coOccurrence:'같은 기록(entry) 안에 함께 적힌 감정과 영역만 서로 연관된 것으로 보세요. 같은 날 따로 쓴 기록끼리는 묶지 마세요. 한 기록에 여러 감정과 여러 영역이 있으면 어느 감정이 어느 영역 때문인지는 알 수 없습니다(동시 출현 정보일 뿐입니다).',
+    headache: hh ? `days[].headache는 습관 기록장의 '${hh.name}' 습관에서 읽은 값입니다. true=두통을 칠한 날, null=칠한 기록이 없는 날입니다. 이 앱은 두통이 없던 날을 따로 기록하지 않으므로 null을 '두통 없음'으로 단정하지 마세요. 습관 시작일(${hh.start}) 이전은 두통 기록 기간이 아닙니다.` : '두통 습관이 연결되어 있지 않아 두통 정보가 없습니다.',
+    aggregation:'days[].dayEmotionMax는 그날 모든 기록(하루 기록+추가 기록) 중 감정별 가장 강한 강도입니다. 일별 발생 빈도는 같은 날 여러 번 적어도 하루로 셉니다. 평균 강도는 감정이 적힌 날들의 일별 최대 강도를 평균합니다.',
+    excluded:'Bio rythme와 그 밖의 습관 기록, 앱 설정은 넣지 않았습니다. 호르몬 주기 등은 기록하지 않습니다.',
+    caution:'패턴은 관찰된 동시 발생일 뿐 인과관계나 의학적 상태를 뜻하지 않습니다.'
+  };
+}
+function aiObject(c){
+  const r=exportRange(c, combinedNatural()); if(!r) return null;
+  const idx=indexEntries(), hd=headacheDays(), hh=headacheHabit(), EM=emoMap(), AM=areaMap();
+  const ent = e => {
+    const o={id:e.id, kind:e.kind, date:e.date, time:e.time};
+    if(e.kind==='daily') Object.assign(o,{mood:e.mood, fluctuation:e.fluct, sleep:e.sleep, body:e.body});
+    o.emotionsRecorded = !!e.emotions;
+    o.emotions = e.emotions ? Object.keys(e.emotions).map(k=>({id:k, name:EM.get(k)?.name||k, group:EM.get(k)?.group||null, intensity:e.emotions[k]})) : [];
+    o.areas = e.areas.map(a=>({id:a, name:AM.get(a)?.name||a}));
+    if(c.memo) o.memo = e.memo || null;
+    o.createdAt=e.createdAt; o.updatedAt=e.updatedAt;
+    return o;
+  };
+  const days = datesBetween(r[0],r[1]).map(ds=>{
+    const d=idx.get(ds), de=dayEmo(d);
+    return {date:ds, weekday:wdOf(ds), headache: hd ? (hd.has(ds)?true:null) : null,
+      daily: d&&d.daily ? ent(d.daily) : null, extras: d ? d.extras.map(ent) : [],
+      dayEmotionMax: de.detail ? de.emo : null};
+  });
+  const nEnt=days.reduce((n,d)=>n+(d.daily?1:0)+d.extras.length,0);
+  return {format:AI_FORMAT, formatVersion:AI_VER, generatedAt:nowISO(), timezone:TZ,
+    range:{start:r[0], end:r[1], totalDays:days.length, note:'이 범위 안의 모든 날짜가 days에 들어 있습니다. 기록이 없는 날도 포함되며, 범위 밖 날짜는 포함되지 않습니다.'},
+    includesMemo: !!c.memo,
+    summary:{daysWithMoodRecords:days.filter(d=>d.daily||d.extras.length).length, entries:nEnt, headacheDays: hd?days.filter(d=>d.headache).length:null, headacheHabit: hh?hh.name:null},
+    guide: aiGuide(hh),
+    emotionGroups: GROUPS.map(g=>({id:g.k, name:g.name})),
+    emotions: mood.emotions.map(e=>({id:e.id, name:e.name, group:e.group, hidden:e.hidden})),
+    areas: mood.areas.map(a=>({id:a.id, name:a.name, hidden:a.hidden})),
+    days};
+}
+function aiSheet(){
+  const c = sheetCtx && sheetCtx.type==='ai' ? sheetCtx : {type:'ai', range:'all', from:addDays(todayStr(),-179), to:todayStr(), memo:false};
+  const r=exportRange(c, combinedNatural()), hh=headacheHabit();
+  let n=0; if(r) for(const e of mood.entries) if(e.date>=r[0]&&e.date<=r[1]) n++;
+  const html=`<h3>AI 심층 분석용 내보내기</h3>
+    <div class="note" style="margin-top:0">ChatGPT 같은 분석 도구에 <b>직접 올릴 수 있는 파일</b>을 만들어요. 앱이 어디로 보내지는 않아요. 각 항목의 뜻과 '기록 없음'을 읽는 법도 파일 안에 함께 적혀요.</div>
+    ${rangeControls(c)}
+    <div class="fld">내보내기 전 확인</div>
+    <div class="kv"><span>기간</span><b>${r?`${r[0].replace(/-/g,'.')} ~ ${r[1].replace(/-/g,'.')} (${datesBetween(r[0],r[1]).length}일)`:'기간을 확인해 주세요'}</b></div>
+    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (하루·추가 기록, 감정, 영역, 수면, 컨디션), 두통 기록${hh?` ('${esc(hh.name)}')`:' (연결 안 됨)'}, 항목 설명</b></div>
+    <div class="kv"><span>빠지는 것</span><b>Bio rythme 등 다른 습관, 앱 설정${c.memo?'':', 자유 메모'}</b></div>
+    <div class="kv"><span>자유 메모</span><b>${c.memo?'<span class="w">포함</span> — 다른 사람이나 업무 내용이 있는지 확인하세요':'포함하지 않음'}</b></div>
+    <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b pri" data-act="aigo">파일 만들기</button></div>`;
+  if(sheetCtx===c){ const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st; } else openSheet(html,c);
+}
+function doAI(){
+  const c=sheetCtx, o=aiObject(c);
+  if(!o){ toast(c.range==='pick'?'기간을 확인해 주세요':'내보낼 기록이 없어요'); return; }
+  const name=`습관기록장-AI분석용-${o.range.start.replace(/-/g,'')}-${o.range.end.replace(/-/g,'')}${c.memo?'-메모포함':''}.json`;
+  download(name, JSON.stringify(o,null,1), 'application/json');
+  toast('파일을 내려받기 시작했어요 · 다운로드 폴더에서 확인하세요');
+}
+
+/* ======================================================================
+   이벤트
+   ====================================================================== */
+function setLevel(f, v){ const c=sheetCtx; if(!c||c.type!=='entry') return; c.draft[f] = c.draft[f]===v ? null : v; c.dirty=true; renderEntrySheet(); }
+function cycleEmo(id){ const c=sheetCtx; if(!c||c.type!=='entry') return; const lv=((c.draft.emo[id]||0)+1)%4; if(lv) c.draft.emo[id]=lv; else delete c.draft.emo[id]; if(lv) c.draft.noEmo=false; c.dirty=true; try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} renderEntrySheet(); }
+function toggleArea(id){ const c=sheetCtx; if(!c||c.type!=='entry') return; const s=c.draft.areas; s.has(id)?s.delete(id):s.add(id); c.dirty=true; renderEntrySheet(); }
+function moveToExtra(id){ // 하루 기록 창에서 추가 기록으로: 적던 내용이 있으면 먼저 저장
+  const c=sheetCtx;
+  if(c && c.type==='entry' && c.dirty && !draftEmpty(c)){ if(!saveEntry(true)) return; toast('하루 기록을 저장했어요'); renderMood(); }
+  openEntry(c.date, id, 'extra');
+}
+document.addEventListener('click', e=>{
+  const el=e.target.closest('button'); if(!el) return;
+  const ds=el.dataset;
+  if(ds.pg!==undefined) return go(+ds.pg);
+  if(ds.day) return openEntry(ds.day, null, 'daily');
+  if(ds.set) return setLevel(ds.set, +ds.v);
+  if(ds.emo) return cycleEmo(ds.emo);
+  if(ds.area) return toggleArea(ds.area);
+  if(ds.xopen) return moveToExtra(ds.xopen);
+  if(ds.mst){ moOpen.has(ds.mst)?moOpen.delete(ds.mst):moOpen.add(ds.mst); el.parentElement.classList.toggle('open'); return; }
+  if(ds.anaOpen){ ana.open.has(ds.anaOpen)?ana.open.delete(ds.anaOpen):ana.open.add(ds.anaOpen); el.parentElement.classList.toggle('open'); return; }
+  if(ds.anaDays){ ana.days=+ds.anaDays; return renderAna(indexEntries()); }
+  if(ds.anaEmo){ const k=ds.anaEmo, i=ana.emos.indexOf(k); if(i>=0) ana.emos.splice(i,1); else { if(ana.emos.length>=3) { toast('한 번에 3개까지 볼 수 있어요'); return; } ana.emos.push(k); } return renderAna(indexEntries()); }
+  if(ds.hmMode){ ana.hmMode=ds.hmMode; return renderAna(indexEntries()); }
+  if(ds.hmGrp){ ana.hmGrp=ds.hmGrp; return renderAna(indexEntries()); }
+  if(ds.hm){ const [k,a]=ds.hm.split('|'); const r=anaRange(); const m=r&&coMatrix(r).get(k+'|'+a); if(m){ const s=cellStat(m); toast(`${emoMap().get(k)?.name||k} × ${areaMap().get(a)?.name||a}: ${s.freq}일 · 평균 강도 ${s.avg.toFixed(1)} · 강함 ${s.strong}일`); } return; }
+  if(ds.grp && sheetCtx && sheetCtx.type==='emoEdit'){ sheetCtx.group=ds.grp; return renderEmoEdit(); }
+  if(ds.emoedit) return emoEditSheet(ds.emoedit);
+  if(ds.areaedit) return areaEditSheet(ds.areaedit);
+  if(ds.hlink!==undefined){ settings.headache=ds.hlink; saveSettings(); renderMood(); return headLinkSheet(); }
+  if(ds.csv) return doCSV(ds.csv);
+  if(ds.xrange && sheetCtx){ sheetCtx.range=ds.xrange; return sheetCtx.type==='csv'?csvSheet():aiSheet(); }
+  if(ds.rmode && sheetCtx && sheetCtx.type==='restore'){ sheetCtx.mode=ds.rmode; sheetCtx.armed=false; return renderRestoreSheet(); }
+  if(ds.rpart && sheetCtx && sheetCtx.type==='restore'){ sheetCtx.parts[ds.rpart]=!sheetCtx.parts[ds.rpart]; sheetCtx.armed=false; return renderRestoreSheet(); }
+  switch(ds.act){
+    case 'menu': return menuSheet();
+    case 'xsave': if(saveEntry()){ closeSheet(); renderMood(); toast('저장했어요'); } return;
+    case 'xcancel': return closeSheet();
+    case 'xdel': return deleteEntry();
+    case 'noemo': { const c=sheetCtx; if(!c||c.type!=='entry') return; const on=!(c.draft.noEmo && !Object.keys(c.draft.emo).length); c.draft.noEmo=on; if(on) c.draft.emo={}; c.dirty=true; return renderEntrySheet(); }
+    case 'addx': return moveToExtra(null);
+    case 'emomgr': return emoMgrSheet();
+    case 'emoadd': return emoEditSheet(null);
+    case 'ehide': sheetCtx.hidden=!sheetCtx.hidden; return renderEmoEdit();
+    case 'esave': return saveEmoEdit();
+    case 'areamgr': return areaMgrSheet();
+    case 'areaadd': return areaEditSheet(null);
+    case 'ahide': { sheetCtx.hidden=!sheetCtx.hidden; const i=el.querySelector('i'); if(i) i.textContent=sheetCtx.hidden?'✓':''; return; }
+    case 'asave': return saveAreaEdit();
+    case 'hlink': return headLinkSheet();
+    case 'tsound': settings.sound=!settings.sound; saveSettings(); if(settings.sound) flipSound(); return menuSheet();
+    case 'tanim': settings.anim=!settings.anim; saveSettings(); return menuSheet();
+    case 'backup': return doBackup();
+    case 'bkok': settings.lastFullBackup=nowISO(); saveSettings(); state.lastBackup=todayStr(); save(); renderFoot(); renderMood(); closeSheet(); return toast('백업 파일을 확인했어요');
+    case 'bkmiss': return bkMissSheet();
+    case 'restore': closeSheet(); $('fileIn').value=''; return $('fileIn').click();
+    case 'prebk': download(`습관기록장-전체백업-${stamp()}-복원전.json`, JSON.stringify(fullBackupObj(),null,1), 'application/json'); return toast('지금 기록을 내려받기 시작했어요');
+    case 'rgo': return runRestore();
+    case 'undoRestore': return undoRestore();
+    case 'csv': return csvSheet();
+    case 'ai': return aiSheet();
+    case 'aigo': return doAI();
+    case 'xmemo': sheetCtx.memo=!sheetCtx.memo; return sheetCtx.type==='csv'?csvSheet():aiSheet();
+  }
+  switch(el.id){
+    case 'moPrev': { const mk=mkey(mview.y,mview.m)-1; mview={y:Math.floor(mk/12),m:mk%12+1}; return renderMood(); }
+    case 'moNext': { const mk=mkey(mview.y,mview.m)+1; mview={y:Math.floor(mk/12),m:mk%12+1}; return renderMood(); }
+    case 'moToday': { const t=parse(todayStr()); mview={y:t.y,m:t.m}; return renderMood(); }
+  }
+});
+document.addEventListener('input', e=>{
+  const c=sheetCtx; if(!c) return; const id=e.target.id;
+  if(c.type==='entry'){ if(id==='xMemo'){ c.draft.memo=e.target.value; c.dirty=true; } if(id==='xTime'){ c.draft.time=e.target.value; c.dirty=true; } }
+  if(c.type==='csv'||c.type==='ai'){ if(id==='xFrom') c.from=e.target.value; if(id==='xTo') c.to=e.target.value; if(c.type==='ai' && (id==='xFrom'||id==='xTo')) clearTimeout(c.t), c.t=setTimeout(aiSheet,400); }
+});
+window.addEventListener('storage', e=>{
+  if(e.key===MKEY){ mood=loadMood(); renderMood(); }
+  if(e.key===SKEY){ settings=loadSettings(); }
+});
+
 /* ================= 이벤트 ================= */
 document.addEventListener('click',e=>{
   const el=e.target.closest('button'); if(!el) return;
+  if(el.closest('#pgMood')) return; // 감정 기록장의 버튼은 아래 감정 기록장 코드가 처리
   if(el.classList.contains('c')) return toggle(el);
   if(el.dataset.edit){ const h=state.habits.find(x=>x.id===el.dataset.edit); return h&&habitForm(h); }
   if(el.dataset.stat){ const id=el.dataset.stat; openStats.has(id)?openStats.delete(id):openStats.add(id); el.classList.toggle('open'); return; }
@@ -630,11 +1984,8 @@ document.addEventListener('click',e=>{
     case 'fSave': return saveHabit();
     case 'fCancel': case 'sClose': return closeSheet();
     case 'fDel': return deleteHabit();
-    case 'mExport': case 'bkNow': return exportData();
-    case 'mImport': closeSheet(); $('fileIn').value=''; return $('fileIn').click();
     case 'mHome': return homeSheet();
     case 'mInstall': if(installEvt){ const ev=installEvt; installEvt=null; closeSheet(); ev.prompt(); } return;
-    case 'iOk': if(pendingImport){ state=pendingImport; pendingImport=null; save(); const t=parse(todayStr()); view={y:t.y,m:t.m}; closeSheet(); render(); toast('불러왔어요'); } return;
   }
 });
 $('dim').addEventListener('click',closeSheet);
@@ -652,9 +2003,9 @@ if(window.visualViewport){
 }
 
 // 자정이 지나면 오늘 표시를 새로 그림
-function checkDay(){ const t=todayStr(); if(t!==lastToday){ const old=parse(lastToday); lastToday=t; if(mkey(view.y,view.m)===mkey(old.y,old.m)){ const n=parse(t); view={y:n.y,m:n.m}; } render(); } }
+function checkDay(){ const t=todayStr(); if(t!==lastToday){ const old=parse(lastToday); lastToday=t; const n=parse(t); if(mkey(view.y,view.m)===mkey(old.y,old.m)){ view={y:n.y,m:n.m}; } if(mkey(mview.y,mview.m)===mkey(old.y,old.m)){ mview={y:n.y,m:n.m}; } render(); } }
 setInterval(checkDay,30000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ const s=load(); if(JSON.stringify(s)!==JSON.stringify(state)){ state=s; render(); } checkDay(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ const s=load(), m=loadMood(); settings=loadSettings(); if(JSON.stringify(s)!==JSON.stringify(state) || JSON.stringify(m)!==JSON.stringify(mood)){ state=s; mood=m; render(); } checkDay(); } });
 // 다른 탭/창에서 바뀌면 반영
 window.addEventListener('storage',e=>{ if(e.key===KEY){ state=load(); render(); } });
 
