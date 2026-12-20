@@ -319,6 +319,42 @@
   .fname{word-break:break-all;color:var(--ink)}
   .b.pri.armed-pri{background:var(--seal);border-color:var(--seal)}
   @media (prefers-reduced-motion:reduce){ .pg.lift{transition:none!important} }
+
+  /* 아침·저녁 감정 */
+  .nrow{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));font-size:14px;color:var(--pencil);text-align:center;line-height:1;margin:6px 0 2px}
+  .nrow span.sat{color:var(--sat)}.nrow span.sun{color:var(--sun)}.nrow span.fut{opacity:.38}.nrow span.today{color:var(--seal);font-weight:700;text-decoration:underline}
+  .c.split{height:36px;overflow:hidden}
+  .c.split .hf{position:absolute;left:0;right:0;height:50%;z-index:1;overflow:hidden}
+  .c.split .hf.am{top:0}.c.split .hf.pm{bottom:0}
+  .c.split .hf .hl{left:-3px;top:1px;width:calc(100% + 6px);height:calc(100% - 2px)}
+  .c.split .hf.only{background:repeating-linear-gradient(135deg,rgba(92,80,56,.16) 0 2px,transparent 2px 5px)}
+  .c.split::after{content:'';position:absolute;left:3px;right:3px;top:50%;border-top:1px dashed rgba(92,80,56,.3);z-index:2}
+  .c.split.blank::after{display:none}
+  .c.split.today{box-shadow:inset 0 0 0 1.6px var(--seal)}
+  .ampm-key{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--ink-soft);margin-top:6px;flex-wrap:wrap}
+  .ampm-key .mini{display:inline-grid;grid-template-rows:1fr 1fr;width:18px;height:24px;border:1px solid rgba(92,80,56,.45);border-radius:3px;font-size:10px;line-height:12px;text-align:center}
+  .ampm-key .mini b{font-weight:400}.ampm-key .mini b+b{border-top:1px dashed rgba(92,80,56,.35)}
+  .gleg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:16px;color:var(--ink-soft);margin-top:4px}
+  .gleg .tri{display:inline-flex;gap:1px;margin-right:3px;vertical-align:-1px}.gleg .tri i{width:7px;height:12px;border-radius:2px}
+  .sumx{display:flex;gap:6px;flex-wrap:wrap;font-size:16px;color:var(--ink-soft);margin:6px 0}
+  .cmp{width:100%;border-collapse:collapse;font-size:18px;table-layout:fixed}
+  .cmp td{padding:5px 3px;border-bottom:1px dashed var(--card-line);vertical-align:middle;overflow:hidden}
+  .cmp tr.th td{font-size:15px;color:var(--ink-soft);padding-bottom:2px}
+  .cmp td.d{color:var(--ink-soft);font-size:16px;white-space:nowrap}
+  .cmp td.ar{text-align:center;color:var(--pencil)}
+  .ech{position:relative;display:inline-flex;align-items:center;gap:3px;padding:1px 7px;min-height:28px;max-width:100%}
+  .ech svg{position:absolute;left:-2px;top:3px;width:calc(100% + 4px);height:calc(100% - 6px)}
+  .ech span,.ech em{position:relative;white-space:nowrap}.ech em{font-style:normal;font-size:10px;letter-spacing:1px}
+  .ech.none{color:var(--pencil);font-size:16px}
+  .b.more{display:block;width:100%;margin-top:6px;height:40px;font-size:18px}
+  .tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 4px}
+  .tabs2 button{min-height:52px;border:1.4px solid var(--ink-soft);border-radius:6px 5px 7px 5px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:21px;line-height:1.05}
+  .tabs2 button small{font-size:14px;color:var(--ink-soft)}
+  .tabs2 button.on{background:var(--ink);color:#FDFCFA;border-color:var(--ink)}.tabs2 button.on small{color:#D9DCE2}
+  .slot{border:1.4px solid var(--ink);border-radius:6px;padding:4px 10px 10px;margin-top:-2px;background:rgba(255,255,255,.35)}
+  .legacy{margin-top:12px;border:1px dashed var(--pencil);border-radius:6px;padding:8px 10px;background:rgba(240,236,226,.5)}
+  .legacy .lgv{font-size:18px;line-height:1.35;word-break:keep-all}
+  .legacy .lgb{display:flex;gap:6px;margin-top:6px}.legacy .lgb .b{flex:1;height:40px;font-size:17px}
 </style>
 </head>
 <body>
@@ -752,8 +788,10 @@ const MKEY = 'vintageHabitLedger.mood.v1';
 const SKEY = 'vintageHabitLedger.settings.v1';
 const PRE_KEY = 'vintageHabitLedger.v1.before-mood-update';   // 업데이트 직전 습관 기록 사본(한 번만 만들고 덮어쓰지 않음)
 const SNAP_KEY = 'vintageHabitLedger.snapshot.before-restore'; // 마지막 복원 직전 상태
-const FULL_FORMAT = 'habit-ledger-full-backup', FULL_VER = 2;
-const AI_FORMAT = 'mood-ledger-analysis', AI_VER = 1;
+const FULL_FORMAT = 'habit-ledger-full-backup', FULL_VER = 3;   // 3: 하루 기록에 아침·저녁 감정(am/pm) 추가
+const AI_FORMAT = 'mood-ledger-analysis', AI_VER = 2;
+const MPRE_KEY = 'vintageHabitLedger.mood.v1.before-ampm';   // 아침·저녁 업데이트 직전 감정 기록 사본(한 번만)
+const SLOTS = [['am','아침'],['pm','저녁']];
 const TZ = 'Asia/Seoul';
 
 const MOOD_COL = ['#7185A5','#B0BED2','#D9D5CB','#F0D69B','#F2B65F'];
@@ -826,21 +864,36 @@ function moodBlank(){
     areas: DEF_AREA.map(([id,name,short])=>({id,name,short,hidden:false,builtin:true})),
     entries: []};
 }
+function cleanEmos(x){
+  if(!x || typeof x!=='object' || Array.isArray(x)) return null;
+  const o={}; for(const k in x){ const v=ival(x[k],1,3); if(v) o[String(k)]=v; } return o;
+}
+const cleanAreas = x => Array.isArray(x) ? [...new Set(x.filter(a=>typeof a==='string' && a))] : [];
+// 아침·저녁 칸: emotions null=감정 안 적음, {}=감정 없음, {id:강도}=대표 감정. 아무것도 없으면 null
+function cleanSlot(x){
+  if(!x || typeof x!=='object') return null;
+  const o={emotions:cleanEmos(x.emotions), areas:cleanAreas(x.areas), memo:typeof x.memo==='string'?x.memo.slice(0,5000):''};
+  return (o.emotions || o.areas.length || o.memo) ? o : null;
+}
 function cleanEntry(e){
   if(!e || typeof e!=='object' || typeof e.id!=='string' || !e.id || !RX_D.test(e.date)) return null;
   const kind = e.kind==='extra' ? 'extra' : 'daily';
-  let emotions = null;
-  if(e.emotions && typeof e.emotions==='object' && !Array.isArray(e.emotions)){
-    emotions = {};
-    for(const k in e.emotions){ const v=ival(e.emotions[k],1,3); if(v) emotions[String(k)]=v; }
-  }
-  const areas = Array.isArray(e.areas) ? [...new Set(e.areas.filter(a=>typeof a==='string' && a))] : [];
   const d = kind==='daily';
-  return {id:e.id, date:e.date, kind, time:RX_T.test(e.time)?e.time:null,
+  const o = {id:e.id, date:e.date, kind, time:RX_T.test(e.time)?e.time:null,
     mood:d?ival(e.mood,1,5):null, fluct:d?ival(e.fluct,1,3):null, sleep:d?ival(e.sleep,1,3):null, body:d?ival(e.body,1,3):null,
-    emotions, areas, memo: typeof e.memo==='string' ? e.memo.slice(0,5000) : '',
+    emotions:cleanEmos(e.emotions), areas:cleanAreas(e.areas), memo: typeof e.memo==='string' ? e.memo.slice(0,5000) : '',
     createdAt: typeof e.createdAt==='string'?e.createdAt:null, updatedAt: typeof e.updatedAt==='string'?e.updatedAt:null};
+  if(d){ o.am=cleanSlot(e.am); o.pm=cleanSlot(e.pm); }
+  return o;
 }
+// 감정·영역이 함께 적힌 단위: 아침, 저녁, 예전 방식의 하루 전체 감정, 예전 추가 기록
+function units(e){
+  const u=[];
+  if(e.kind==='daily') for(const [k] of SLOTS) if(e[k]) u.push({slot:k, emotions:e[k].emotions, areas:e[k].areas, memo:e[k].memo});
+  if(e.emotions || e.areas.length) u.push({slot:e.kind==='daily'?'day':'extra', emotions:e.emotions, areas:e.areas, memo:''});
+  return u;
+}
+const slotEmo = s => { if(!s || !s.emotions) return null; let best=null; for(const k in s.emotions) if(!best || s.emotions[k]>best.lv) best={id:k, lv:s.emotions[k]}; return best; };
 function cleanMood(o){
   const b = moodBlank(); let dropped = 0;
   if(!o || typeof o!=='object') return {mood:b, dropped};
@@ -864,12 +917,15 @@ function cleanMood(o){
     if(!e || ids.has(e.id)){ dropped++; continue; }
     ids.add(e.id); entries.push(e);
     // 목록에 없는 감정·영역이 기록에 있으면 숨긴 항목으로 보존
-    if(e.emotions) for(const k in e.emotions) if(!es.has(k)){ es.add(k); emos.push({id:k,name:k.slice(0,12),group:'calm',hidden:true,builtin:false}); }
-    for(const a of e.areas) if(!as.has(a)){ as.add(a); areas.push({id:a,name:a.slice(0,12),short:a.slice(0,2),hidden:true,builtin:false}); }
+    for(const u of units(e)){
+      if(u.emotions) for(const k in u.emotions) if(!es.has(k)){ es.add(k); emos.push({id:k,name:k.slice(0,12),group:'calm',hidden:true,builtin:false}); }
+      for(const a of u.areas) if(!as.has(a)){ as.add(a); areas.push({id:a,name:a.slice(0,12),short:a.slice(0,2),hidden:true,builtin:false}); }
+    }
   }
   return {mood:{v:1, emotions:emos, areas, entries}, dropped};
 }
 function loadMood(){ try{ const raw=localStorage.getItem(MKEY); return raw ? cleanMood(JSON.parse(raw)).mood : moodBlank(); }catch(e){ return moodBlank(); } }
+try{ const raw=localStorage.getItem(MKEY); if(raw && localStorage.getItem(MPRE_KEY)===null) localStorage.setItem(MPRE_KEY, JSON.stringify({savedAt:nowISO(), note:'아침·저녁 감정 업데이트 직전의 감정 기록 사본', raw})); }catch(e){}
 let mood = loadMood();
 let moodOK = true;
 function saveMood(){
@@ -897,7 +953,7 @@ function indexEntries(){
 // 하루의 감정: 그날 모든 기록(종합+추가) 중 감정별 최대 강도. detail=상세 감정 기록이 하나라도 있는지
 function dayEmo(d){
   const emo={}; let detail=false;
-  if(d) for(const e of [d.daily,...d.extras]) if(e && e.emotions){ detail=true; for(const k in e.emotions) emo[k]=Math.max(emo[k]||0,e.emotions[k]); }
+  if(d) for(const e of [d.daily,...d.extras]) if(e) for(const u of units(e)) if(u.emotions){ detail=true; for(const k in u.emotions) emo[k]=Math.max(emo[k]||0,u.emotions[k]); }
   return {emo, detail};
 }
 function firstMoodDate(){ let f=null; for(const e of mood.entries) if(!f || e.date<f) f=e.date; return f; }
@@ -1051,7 +1107,6 @@ function moodMinMonth(){
 }
 const ROWS = [
   {f:'mood',  en:'Mood',                  ko:'기분',       cols:MOOD_COL,  lbl:MOOD_LBL},
-  {f:'fluct', en:'Emotional Fluctuation', ko:'감정 기복',   cols:FLUC_COL,  lbl:FLUC_LBL},
   {f:'sleep', en:'Sleep Quality',         ko:'수면의 질',   cols:SLEEP_COL, lbl:L3},
   {f:'body',  en:'Physical Condition',    ko:'신체 컨디션', cols:BODY_COL,  lbl:L3}
 ];
@@ -1082,13 +1137,58 @@ function renderMood(){
     }
     html+=`<div class="hcard"><div class="hhead"><div class="mo-h"><span>${R.en}</span><small>${R.ko}</small></div><span class="mstat"><b>${cnt}</b>/${n}</span></div>
       <div class="row">${rows[0]}</div><div class="row">${rows[1]}</div>${legend(R.cols,R.lbl,R.f)}</div>`;
+    if(R.f==='mood') html+=ampmCard(idx)+cmpCard(idx);
   }
-  html+=`<div class="note mo-hint">날짜를 누르면 그날의 기분과 감정을 적거나 고칠 수 있어요. 기분 칸 위의 작은 점은 그날 남긴 추가 기록이에요.</div>`;
+  html+=`<div class="note mo-hint">날짜를 누르면 그날의 기분과 아침·저녁 감정을 적거나 고칠 수 있어요. 기분 칸 위의 작은 점은 그날 남긴 추가 메모예요.</div>`;
   $('moTracker').innerHTML=html;
   renderMoodStats(idx);
   renderAna(idx);
   $('moFoot').innerHTML=footHTML();
   renderMoodWarn();
+}
+
+/* ---------- 아침·저녁 감정 줄과 비교 ---------- */
+let cmpAll = false;
+const slotColor = (x, EM) => { const b=slotEmo(x); if(!b) return null; const e=EM.get(b.id); return grpOf(e?e.group:'calm').c[b.lv-1]; };
+function ampmCard(idx){
+  const today=todayStr(), {y,m}=mview, n=dim(y,m), EM=emoMap();
+  const rows=['',''], nums=['','']; let cnt=0;
+  for(let d=1; d<=31; d++){
+    const ri=d<=16?0:1;
+    if(d>n){ nums[ri]+=`<span></span>`; rows[ri]+=`<span class="c blank split"></span>`; continue; }
+    const ds=ymd(y,m,d), w=wday(y,m,d), fut=ds>today, dl=idx.get(ds)?.daily;
+    const am=dl&&dl.am, pm=dl&&dl.pm; if(am||pm) cnt++;
+    const nc=[]; if(w===6)nc.push('sat'); if(w===0)nc.push('sun'); if(fut)nc.push('fut'); if(ds===today)nc.push('today');
+    nums[ri]+=`<span class="${nc.join(' ')}">${d}</span>`;
+    const cls=['c','mc','split']; if(fut)cls.push('fut'); if(am||pm)cls.push('on'); if(ds===today)cls.push('today');
+    const half=(k,x)=>{ const col=slotColor(x,EM); return col?`<i class="hf ${k}">${hlSVG(hash(k+ds),col)}</i>`:(x?`<i class="hf ${k} only"></i>`:''); };
+    const lab=k=>{ const x=dl&&dl[k], b=slotEmo(x); return b?`${EM.get(b.id)?.name||b.id} ${INT_LBL[b.lv-1]}`:(x?(x.emotions?'감정 없음':'영역·메모만'):'기록 없음'); };
+    rows[ri]+=`<button class="${cls.join(' ')}" data-day="${ds}" aria-label="${m}월 ${d}일 아침 ${lab('am')}, 저녁 ${lab('pm')}">${half('am',am)}${half('pm',pm)}</button>`;
+  }
+  const gl=GROUPS.map(g=>`<span><span class="tri">${g.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${g.name}</span>`).join('');
+  return `<div class="hcard"><div class="hhead"><div class="mo-h"><span>Morning · Evening</span><small>아침·저녁 감정</small></div><span class="mstat"><b>${cnt}</b>/${n}</span></div>
+    <div class="nrow">${nums[0]}</div><div class="row">${rows[0]}</div><div class="nrow">${nums[1]}</div><div class="row">${rows[1]}</div>
+    <div class="ampm-key"><span class="mini"><b>아</b><b>저</b></span>칸 위 = 아침, 아래 = 저녁 · 진할수록 강함 · 빈칸 = 기록 없음</div>
+    <div class="gleg">${gl}</div></div>`;
+}
+function cmpCard(idx){
+  const today=todayStr(), {y,m}=mview, n=dim(y,m), EM=emoMap();
+  const days=[]; for(let d=n; d>=1; d--){ const ds=ymd(y,m,d); if(ds>today) continue; const dl=idx.get(ds)?.daily; if(dl && (dl.am||dl.pm)) days.push([ds,dl]); }
+  let both=0, same=0;
+  for(const [,dl] of days){ const a=slotEmo(dl.am), b=slotEmo(dl.pm); if(a&&b){ both++; if((EM.get(a.id)?.group||'calm')===(EM.get(b.id)?.group||'calm')) same++; } }
+  const chip=(x,ds,k)=>{ const b=slotEmo(x);
+    if(!b) return `<span class="ech none">${x?(x.emotions?'감정 없음':'영역·메모만'):'기록 없음'}</span>`;
+    const e=EM.get(b.id), g=grpOf(e?e.group:'calm');
+    return `<span class="ech">${hlSVG(hash(k+ds),g.c[b.lv-1])}<span>${esc(e?e.name:b.id)}</span><em>${dots(b.lv)}</em></span>`; };
+  const list = cmpAll ? days : days.slice(0,7);
+  const body = days.length ? `<div class="sumx"><span>둘 다 감정을 적은 날 ${both}일</span><span>· 같은 묶음 ${same}일</span><span>· 달라진 날 ${both-same}일</span></div>
+    <table class="cmp"><colgroup><col style="width:64px"><col><col style="width:22px"><col></colgroup>
+    <tr class="th"><td></td><td>아침</td><td></td><td>저녁</td></tr>`+
+    list.map(([ds,dl])=>{ const p=parse(ds); return `<tr data-day-row="${ds}"><td class="d">${p.m}.${p.d} ${wdOf(ds)}</td><td>${chip(dl.am,ds,'a')}</td><td class="ar">→</td><td>${chip(dl.pm,ds,'p')}</td></tr>`; }).join('')+`</table>
+    ${days.length>7?`<button type="button" class="b more" data-cmpall>${cmpAll?'최근 7일만 보기':`이번 달 전체 보기 (${days.length}일)`}</button>`:''}
+    <div class="note" style="margin-top:6px">'같은 묶음'은 아침과 저녁의 대표 감정이 같은 감정군(안정, 불안 등)인 날이에요. 좋아졌다·나빠졌다는 판단은 하지 않아요.</div>`
+    : `<div class="nost">이달에 적은 아침·저녁 감정이 없어요. 날짜를 눌러 적어 보세요.</div>`;
+  return `<div class="hcard" id="cmpCard"><div class="hhead"><div class="mo-h"><span>Morning → Evening</span><small>아침·저녁 비교</small></div></div>${body}</div>`;
 }
 
 /* ---------- 월간 요약 ---------- */
@@ -1106,7 +1206,7 @@ function renderMoodStats(idx){
   const dates=[]; for(let d=1; d<=n; d++){ const ds=ymd(y,m,d); if(ds<=today) dates.push(ds); }
   const EM=emoMap(), AM=areaMap();
   let recDays=0; const mc=[0,0,0,0,0], fc=[0,0,0], sc=[0,0,0], bc=[0,0,0]; let msum=0, mn=0;
-  const emo={};   // id -> {days, sum, strong}
+  const emo={};   // id -> {days, sum, strong, am, pm}
   const area={};  // id -> {days:Set, strong:Set, co:{emo:Set(date)}}
   let detailDays=0;
   for(const ds of dates){
@@ -1115,29 +1215,30 @@ function renderMoodStats(idx){
     const dl=d.daily;
     if(dl){ if(dl.mood){ mc[dl.mood-1]++; msum+=dl.mood; mn++; } if(dl.fluct) fc[dl.fluct-1]++; if(dl.sleep) sc[dl.sleep-1]++; if(dl.body) bc[dl.body-1]++; }
     const de=dayEmo(d); if(de.detail) detailDays++;
-    for(const k in de.emo){ const o=emo[k]||(emo[k]={days:0,sum:0,strong:0}); o.days++; o.sum+=de.emo[k]; if(de.emo[k]===3) o.strong++; }
+    for(const k in de.emo){ const o=emo[k]||(emo[k]={days:0,sum:0,strong:0,am:0,pm:0}); o.days++; o.sum+=de.emo[k]; if(de.emo[k]===3) o.strong++; }
+    if(dl) for(const [sk] of SLOTS){ const b=slotEmo(dl[sk]); if(b) emo[b.id][sk]++; }
     for(const e of [dl,...d.extras]){
       if(!e) continue;
-      for(const a of e.areas){
+      for(const u of units(e)) for(const a of u.areas){
         const o=area[a]||(area[a]={days:new Set(),strong:new Set(),co:{}});
         o.days.add(ds);
-        if(e.emotions){ for(const k in e.emotions){ (o.co[k]||(o.co[k]=new Set())).add(ds); if(e.emotions[k]===3) o.strong.add(ds); } }
+        if(u.emotions){ for(const k in u.emotions){ (o.co[k]||(o.co[k]=new Set())).add(ds); if(u.emotions[k]===3) o.strong.add(ds); } }
       }
     }
   }
   const avg = mn ? (Math.round(msum/mn*10)/10).toFixed(1) : null;
   let body1 = `<div class="kpis"><div><small>감정 기록한 날</small><b>${recDays}일</b><em>지난 ${dates.length}일 중</em></div>
     <div><small>평균 기분</small><b>${avg??'–'}</b><em>${mn?`기분 기록 ${mn}일 기준`:'기분 기록 없음'}</em></div></div>`+
-    distRow('기분', mc, MOOD_COL, MOOD_LBL)+distRow('감정 기복', fc, FLUC_COL, FLUC_LBL)+
+    distRow('기분', mc, MOOD_COL, MOOD_LBL)+(fc.some(Boolean)?distRow('감정 기복 (예전 기록)', fc, FLUC_COL, FLUC_LBL):'')+
     distRow('수면의 질', sc, SLEEP_COL, L3)+distRow('신체 컨디션', bc, BODY_COL, L3)+
     `<div class="note">비율과 평균에는 기록하지 않은 날을 넣지 않아요. 평균 기분은 그달의 분위기를 보는 참고값일 뿐, 점수나 평가가 아니에요.</div>`;
   // 감정
   const eids=Object.keys(emo).sort((a,b)=>emo[b].days-emo[a].days || (EM.get(a)?.name||a).localeCompare(EM.get(b)?.name||b));
-  let body2 = eids.length ? `<table class="tbl"><thead><tr><th>감정</th><th>기록한 날</th><th>평균 강도</th><th>강하게</th></tr></thead><tbody>`+
+  let body2 = eids.length ? `<table class="tbl"><thead><tr><th>감정</th><th>기록한 날</th><th>아침</th><th>저녁</th><th>평균 강도</th><th>강하게</th></tr></thead><tbody>`+
     eids.map(k=>{ const e=EM.get(k), o=emo[k], g=grpOf(e?e.group:'calm');
-      return `<tr><td><span class="sw">${hlSVG(hash('e'+k),g.c[1],'')}</span>${esc(e?e.name:k)}</td><td>${o.days}일</td><td>${(Math.round(o.sum/o.days*10)/10).toFixed(1)}</td><td>${o.strong}일</td></tr>`; }).join('')+
+      return `<tr><td><span class="sw">${hlSVG(hash('e'+k),g.c[1],'')}</span>${esc(e?e.name:k)}</td><td>${o.days}일</td><td>${o.am||'–'}</td><td>${o.pm||'–'}</td><td>${(Math.round(o.sum/o.days*10)/10).toFixed(1)}</td><td>${o.strong}일</td></tr>`; }).join('')+
     `</tbody></table>` : `<div class="nost">이달에 기록한 감정이 없어요.</div>`;
-  body2 += `<div class="note">같은 날 같은 감정을 여러 번 적어도 하루로 세요. 그날의 강도는 그날 기록 중 가장 강한 값이고, 평균 강도는 그 값들의 평균이에요(약함 1 · 보통 2 · 강함 3). 감정을 자세히 적은 날: ${detailDays}일. 자세히 적지 않은 날은 '그 감정이 없던 날'로 보지 않아요.</div>`;
+  body2 += `<div class="note">'아침'·'저녁'은 그 감정을 그 시간대의 대표 감정으로 고른 날 수예요. 같은 날 같은 감정을 여러 번 적어도 하루로 세요. 그날의 강도는 그날 기록 중 가장 강한 값이고, 평균 강도는 그 값들의 평균이에요(약함 1 · 보통 2 · 강함 3). 감정을 자세히 적은 날: ${detailDays}일. 자세히 적지 않은 날은 '그 감정이 없던 날'로 보지 않아요.</div>`;
   // 영역
   const aids=Object.keys(area).sort((a,b)=>area[b].days.size-area[a].days.size);
   let body3 = aids.length ? `<table class="tbl"><thead><tr><th>영역</th><th>선택한 날</th><th>강한 감정과</th><th>함께 적은 감정</th></tr></thead><tbody>`+
@@ -1145,7 +1246,7 @@ function renderMoodStats(idx){
       const top=Object.keys(o.co).sort((x,y)=>o.co[y].size-o.co[x].size).slice(0,3).map(x=>`${esc(EM.get(x)?.name||x)} ${o.co[x].size}`).join(', ');
       return `<tr><td>${esc(a?a.name:k)}</td><td>${o.days.size}일</td><td>${o.strong.size}일</td><td class="tl">${top||'–'}</td></tr>`; }).join('')+
     `</tbody></table>` : `<div class="nost">이달에 선택한 생활 영역이 없어요.</div>`;
-  body3 += `<div class="note">'강한 감정과'는 그 영역을 고른 기록에 '강함'으로 적은 감정이 있던 날 수예요. 같은 기록 안에 함께 적힌 것일 뿐, 원인이라는 뜻은 아니에요.</div>`;
+  body3 += `<div class="note">'강한 감정과'는 그 영역을 고른 시간대(아침·저녁)에 '강함'으로 적은 감정이 있던 날 수예요. 같은 시간대에 함께 적힌 것일 뿐, 원인이라는 뜻은 아니에요.</div>`;
   $('moStats').innerHTML = mcard('overall','전반적인 상태','',body1) + mcard('emos','감정별', `${eids.length}가지`, body2) + mcard('areas','생활 영역별', `${aids.length}곳`, body3);
 }
 
@@ -1183,10 +1284,11 @@ function renderAna(idx){
   if(recDays<14) warnTxt += `기록한 날이 ${recDays}일뿐이라 반복되는 흐름을 보기에는 아직 이르러요.`;
   const info = `<div class="note">${warnTxt?`<b>${warnTxt}</b><br>`:''}빗금은 기록하지 않은 날이에요. ${hh?`분홍 세로 띠는 습관 기록장의 '${esc(hh.name)}'을 칠한 날이에요. 칠하지 않은 날은 '두통 기록 없음'일 뿐, 두통이 없던 날로 단정하지 않아요.`:`두통 습관이 연결되지 않았어요. 메뉴 → 두통 기록 연결에서 고를 수 있어요.`}</div>`;
   // 1) 날짜별 추세
-  const D=ds=>idx.get(ds);
+  const D=ds=>idx.get(ds), EM=emoMap();
   let trend = `<div class="trend" data-noswipe>`+
     stripRow('기분', r.dates, ds=>{ const v=D(ds)?.daily?.mood; return v?{c:MOOD_COL[v-1]}:{}; })+
-    stripRow('기복', r.dates, ds=>{ const v=D(ds)?.daily?.fluct; return v?{c:FLUC_COL[v-1]}:{}; })+
+    stripRow('아침', r.dates, ds=>{ const x=D(ds)?.daily?.am; const c=slotColor(x,EM); return c?{c}:(x&&x.emotions?{k:'zero'}:{}); })+
+    stripRow('저녁', r.dates, ds=>{ const x=D(ds)?.daily?.pm; const c=slotColor(x,EM); return c?{c}:(x&&x.emotions?{k:'zero'}:{}); })+
     stripRow('수면', r.dates, ds=>{ const v=D(ds)?.daily?.sleep; return v?{c:SLEEP_COL[v-1]}:{}; })+
     stripRow('컨디션', r.dates, ds=>{ const v=D(ds)?.daily?.body; return v?{c:BODY_COL[v-1]}:{}; })+
     (hd?stripRow('두통', r.dates, ds=>hd.has(ds)?{c:HEAD_COL}:{k:'zero'}):'')+
@@ -1194,7 +1296,6 @@ function renderAna(idx){
   // 2) 감정별 추세
   const freq={};
   for(const ds of r.dates){ const de=dayEmo(D(ds)); for(const k in de.emo) freq[k]=(freq[k]||0)+1; }
-  const EM=emoMap();
   const used=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]);
   ana.emos = ana.emos.filter(k=>EM.has(k));
   if(!ana.emos.length && used.length) ana.emos=[used[0]];
@@ -1208,7 +1309,7 @@ function renderAna(idx){
   // 3) 감정 × 생활 영역
   const hm = heatmapHTML(r);
   box.innerHTML = seg + info +
-    acard('trend','날짜별 흐름','기분 · 기복 · 수면 · 컨디션 · 두통', trend) +
+    acard('trend','날짜별 흐름','기분 · 아침·저녁 감정 · 수면 · 컨디션 · 두통', trend) +
     acard('emo','감정별 흐름','감정을 골라 반복을 살펴봐요', pick+etrend) +
     acard('hm','감정과 생활 영역','함께 기록된 정도', hm);
 }
@@ -1218,10 +1319,13 @@ function acard(key,title,sub,body){
 function coMatrix(r){
   const set=new Set(r.dates), cell=new Map();
   for(const e of mood.entries){
-    if(!set.has(e.date) || !e.emotions || !e.areas.length) continue;
-    for(const k in e.emotions) for(const a of e.areas){
-      const key=k+'|'+a; let m=cell.get(key); if(!m){ m=new Map(); cell.set(key,m); }
-      m.set(e.date, Math.max(m.get(e.date)||0, e.emotions[k]));
+    if(!set.has(e.date)) continue;
+    for(const u of units(e)){
+      if(!u.emotions || !u.areas.length) continue;
+      for(const k in u.emotions) for(const a of u.areas){
+        const key=k+'|'+a; let m=cell.get(key); if(!m){ m=new Map(); cell.set(key,m); }
+        m.set(e.date, Math.max(m.get(e.date)||0, u.emotions[k]));
+      }
     }
   }
   return cell;
@@ -1251,92 +1355,136 @@ function heatmapHTML(r){
     }
   }
   g+='</div>';
-  return segs+g+`<div class="note">한 기록 안에서 감정과 영역을 함께 고른 경우만 셌어요. 같은 날 따로 쓴 기록끼리는 묶지 않아요. 같은 날 같은 조합은 하루로 세고, 강도는 그날의 가장 강한 값이에요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요. 칸을 누르면 자세히 보여요. 영역 이름: ${cols.map(a=>`${esc(a.short||'')}=${esc(a.name)}`).join(', ')}</div>`;
+  return segs+g+`<div class="note">같은 시간대(아침 또는 저녁) 안에서 감정과 영역을 함께 고른 경우만 셌어요. 아침 감정과 저녁 영역처럼 따로 적은 것끼리는 묶지 않아요. 같은 날 같은 조합은 하루로 세고, 강도는 그날의 가장 강한 값이에요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요. 칸을 누르면 자세히 보여요. 영역 이름: ${cols.map(a=>`${esc(a.short||'')}=${esc(a.name)}`).join(', ')}</div>`;
 }
 
 /* ======================================================================
    하루 기록 · 추가 기록 입력창
    ====================================================================== */
+function slotDraft(x){
+  const em=slotEmo(x);
+  return {emo:em, none:!!(x && x.emotions && !Object.keys(x.emotions).length), areas:new Set(x?x.areas:[]), memo:x?x.memo:''};
+}
 function draftOf(e, kind){
   return {mood:e?e.mood:null, fluct:e?e.fluct:null, sleep:e?e.sleep:null, body:e?e.body:null,
-    emo: e&&e.emotions ? {...e.emotions} : {}, noEmo: !!(e && e.emotions && !Object.keys(e.emotions).length),
-    areas: new Set(e?e.areas:[]), memo: e?e.memo:'', time: e&&e.time ? e.time : (kind==='extra'?nowHM():null)};
+    am:slotDraft(e&&e.am), pm:slotDraft(e&&e.pm),
+    // 예전 방식(하루 전체·추가 기록)에 적은 감정·영역: 지우지 않고 그대로 보존
+    legacy:{emotions:e&&e.emotions?{...e.emotions}:null, areas:e?[...e.areas]:[], memo:e&&kind==='daily'?e.memo:''},
+    memo: e&&kind==='extra'?e.memo:'', time: e&&e.time ? e.time : (kind==='extra'?nowHM():null)};
+}
+function defaultTab(date, e){
+  if(date===todayStr()) return +nowHM().slice(0,2) < 15 ? 'am' : 'pm';
+  if(e && e.am && !e.pm) return 'pm';
+  return 'am';
 }
 function openEntry(date, id, kind){
   let e=null;
   if(id) e=mood.entries.find(x=>x.id===id)||null;
   else if(kind!=='extra') e=indexEntries().get(date)?.daily||null;
   const k = e ? e.kind : (kind||'daily');
-  openSheet('', {type:'entry', date, id:e?e.id:null, kind:k, draft:draftOf(e,k), dirty:false, armed:false});
+  openSheet('', {type:'entry', date, id:e?e.id:null, kind:k, draft:draftOf(e,k), tab:defaultTab(date,e), dirty:false, armed:false});
   renderEntrySheet(true);
 }
 function lvButtons(set, cur, cols, lbls){
   return `<div class="lv l${cols.length}">${cols.map((c,i)=>`<button type="button" data-set="${set}" data-v="${i+1}" class="${cur===i+1?'on':''}" aria-pressed="${cur===i+1}">${hlSVG(hash(set+i),c,'')}<span>${lbls[i]}</span>${cols.length===5?`<b>${i+1}</b>`:''}</button>`).join('')}</div>`;
 }
+const dots = lv => `${'●'.repeat(lv)}${'○'.repeat(3-lv)}`;
+function slotLabel(x, EM){
+  if(x.emo) return `${esc(EM.get(x.emo.id)?.name||x.emo.id)} ${dots(x.emo.lv)}`;
+  if(x.none) return '감정 없음';
+  if(x.areas.size || x.memo.trim()) return '영역·메모만';
+  return '아직 안 적음';
+}
+function legacyHTML(L, EM, isD){
+  const ks=L.emotions?Object.keys(L.emotions):[];
+  if(!L.emotions && !L.areas.length && !L.memo) return '';
+  const AM=areaMap(), parts=[];
+  if(L.emotions) parts.push(ks.length?ks.map(k=>`${esc(EM.get(k)?.name||k)} ${dots(L.emotions[k])}`).join(', '):'감정 없음');
+  if(L.areas.length) parts.push(L.areas.map(a=>esc(AM.get(a)?.name||a)).join('·'));
+  if(L.memo) parts.push('메모: '+esc(L.memo.length>40?L.memo.slice(0,40)+'…':L.memo));
+  return `<div class="legacy"><div class="fld" style="margin-top:0">${isD?'예전 방식으로 적은 하루 전체 기록':'예전 방식으로 적은 감정·영역'} <small>지우지 않고 남겨 두었어요</small></div>
+    <div class="lgv">${parts.join(' · ')}</div>
+    ${isD?`<div class="lgb"><button type="button" class="b" data-lmove="am">아침으로 옮기기</button><button type="button" class="b" data-lmove="pm">저녁으로 옮기기</button></div>
+    <div class="note" style="margin:4px 0 0">옮기면 가장 강한 감정 하나가 대표 감정이 되고, 영역과 메모가 함께 옮겨져요. 나머지 감정은 여기에 남아요. 저장을 눌러야 반영돼요.</div>`:''}</div>`;
+}
 function renderEntrySheet(first){
   const c=sheetCtx; if(!c || c.type!=='entry') return;
   const d=c.draft, p=parse(c.date), isD=c.kind==='daily';
   const EM=emoMap();
-  // 숨긴 감정도 이 기록에서 고른 것이면 보여 줌
-  const shown=mood.emotions.filter(e=>!e.hidden || d.emo[e.id]);
-  let emoHTML='';
-  for(const g of GROUPS){
-    const list=shown.filter(e=>e.group===g.k); if(!list.length) continue;
-    emoHTML+=`<div class="eg"><span class="egn"><span class="sw">${hlSVG(hash('g'+g.k),g.c[1],'')}</span>${g.name}</span><div class="chips">`+
-      list.map(e=>{ const lv=d.emo[e.id]||0;
-        return `<button type="button" class="chip${lv?' on':''}" data-emo="${esc(e.id)}" aria-label="${esc(e.name)} ${lv?INT_LBL[lv-1]:'선택 안 함'}">${lv?hlSVG(hash(e.id+c.date),g.c[lv-1],''):''}<span>${esc(e.name)}</span>${lv?`<em>${'●'.repeat(lv)}${'○'.repeat(3-lv)}</em>`:''}</button>`; }).join('')+`</div></div>`;
-  }
-  const areasShown=mood.areas.filter(a=>!a.hidden || d.areas.has(a.id));
-  const areaHTML=areasShown.map(a=>{ const on=d.areas.has(a.id);
-    return `<button type="button" class="chip${on?' on':''}" data-area="${esc(a.id)}" aria-pressed="${on}">${on?hlSVG(hash(a.id+c.date),'#E9DA9F',''):''}<span>${on?'✓ ':''}${esc(a.name)}</span></button>`; }).join('');
-  let extrasHTML='';
+  let body='';
   if(isD){
-    const day=indexEntries().get(c.date);
-    const xs=day?day.extras:[];
-    extrasHTML=`<div class="fld">이날의 추가 기록 ${xs.length?`<small>${xs.length}개</small>`:''}</div>`+
-      xs.map(x=>`<button type="button" class="xl" data-xopen="${esc(x.id)}"><b>${x.time||'시각 없음'}</b><span>${summaryOf(x,EM)}</span><span class="chev">›</span></button>`).join('')+
-      `<button type="button" class="addcard small" data-act="addx">＋ 추가 기록 남기기 <small>특별한 일이나 감정 변화가 있었을 때</small></button>`;
-  }
-  const html=`<h3>${p.m}월 ${p.d}일 (${wdOf(c.date)}) <small class="kind">${isD?'하루 기록':'추가 기록'}</small></h3>
-    ${isD?'':`<label class="fld" for="xTime">경험한 시각</label><input class="txt" id="xTime" type="time" value="${d.time||''}">`}
-    ${isD?`<div class="fld">기분 <small>하루 전체</small></div>${lvButtons('mood',d.mood,MOOD_COL,MOOD_LBL)}
-    <div class="fld">감정 기복 <small>하루 중 감정이 변한 정도</small></div>${lvButtons('fluct',d.fluct,FLUC_COL,FLUC_LBL)}
+    const S=d[c.tab], tname=c.tab==='am'?'아침':'저녁';
+    const shown=mood.emotions.filter(e=>!e.hidden || (S.emo && S.emo.id===e.id));
+    let emoHTML='';
+    for(const g of GROUPS){
+      const list=shown.filter(e=>e.group===g.k); if(!list.length) continue;
+      emoHTML+=`<div class="eg"><span class="egn"><span class="sw">${hlSVG(hash('g'+g.k),g.c[1],'')}</span>${g.name}</span><div class="chips">`+
+        list.map(e=>{ const lv=S.emo&&S.emo.id===e.id?S.emo.lv:0;
+          return `<button type="button" class="chip${lv?' on':''}" data-semo="${esc(e.id)}" aria-pressed="${!!lv}" aria-label="${tname} ${esc(e.name)} ${lv?INT_LBL[lv-1]:'선택 안 함'}">${lv?hlSVG(hash(e.id+c.date+c.tab),g.c[lv-1],''):''}<span>${esc(e.name)}</span>${lv?`<em>${dots(lv)}</em>`:''}</button>`; }).join('')+`</div></div>`;
+    }
+    const areasShown=mood.areas.filter(a=>!a.hidden || S.areas.has(a.id));
+    const areaHTML=areasShown.map(a=>{ const on=S.areas.has(a.id);
+      return `<button type="button" class="chip${on?' on':''}" data-sarea="${esc(a.id)}" aria-pressed="${on}">${on?hlSVG(hash(a.id+c.date+c.tab),'#E9DA9F',''):''}<span>${on?'✓ ':''}${esc(a.name)}</span></button>`; }).join('');
+    const day=indexEntries().get(c.date), xs=day?day.extras:[];
+    body=`<div class="fld">기분 <small>하루 전체</small></div>${lvButtons('mood',d.mood,MOOD_COL,MOOD_LBL)}
     <div class="fld">수면의 질 <small>지난밤부터 오늘 아침까지</small></div>${lvButtons('sleep',d.sleep,SLEEP_COL,L3)}
-    <div class="fld">신체 컨디션</div>${lvButtons('body',d.body,BODY_COL,L3)}`:''}
-    <div class="fld">느낀 감정 <small>누를 때마다 약함 → 보통 → 강함 → 해제</small></div>
-    <div class="emos">${emoHTML}</div>
-    <button type="button" class="tgl" data-act="noemo"><i>${d.noEmo&&!Object.keys(d.emo).length?'✓':''}</i>특별히 떠오르는 감정 없음</button>
-    <div class="fld">관련 있다고 느낀 영역 <small>여러 개 골라도 돼요</small></div>
-    <div class="chips">${areaHTML}</div>
-    <label class="fld" for="xMemo">메모 <small>적지 않아도 돼요</small></label>
-    <textarea class="txt memo" id="xMemo" rows="3" maxlength="5000" placeholder="기억하고 싶은 일, 생각, 몸 상태…">${esc(d.memo)}</textarea>
-    ${extrasHTML}
-    <div class="note">모든 항목은 골라도 되고 비워 둬도 돼요. 비워 둔 항목은 '기록 없음'으로 남아요.</div>
+    <div class="fld">신체 컨디션</div>${lvButtons('body',d.body,BODY_COL,L3)}
+    <div class="fld">아침·저녁 감정 <small>시간대를 고른 뒤 적어요</small></div>
+    <div class="tabs2">${SLOTS.map(([k,n])=>`<button type="button" data-tab="${k}" class="${c.tab===k?'on':''}" aria-pressed="${c.tab===k}">${n}<small>${slotLabel(d[k],EM)}</small></button>`).join('')}</div>
+    <div class="slot">
+      <div class="fld">${tname}의 대표 감정 <small>하나만 · 다시 누르면 약함 → 보통 → 강함 → 해제</small></div>
+      <div class="emos">${emoHTML}</div>
+      <button type="button" class="tgl" data-act="snone"><i>${S.none&&!S.emo?'✓':''}</i>특별히 떠오르는 감정 없음</button>
+      <div class="fld">관련 있다고 느낀 영역 <small>여러 개 골라도 돼요</small></div>
+      <div class="chips">${areaHTML}</div>
+      <label class="fld" for="xSMemo">${tname} 메모 <small>적지 않아도 돼요</small></label>
+      <textarea class="txt memo" id="xSMemo" rows="2" maxlength="5000" placeholder="기억하고 싶은 일, 생각, 몸 상태…">${esc(S.memo)}</textarea>
+    </div>
+    ${legacyHTML(d.legacy, EM, true)}
+    <div class="fld">추가 메모 ${xs.length?`<small>${xs.length}개</small>`:'<small>시각과 함께 자유롭게</small>'}</div>`+
+      xs.map(x=>`<button type="button" class="xl" data-xopen="${esc(x.id)}"><b>${x.time||'시각 없음'}</b><span>${summaryOf(x,EM)}</span><span class="chev">›</span></button>`).join('')+
+      `<button type="button" class="addcard small" data-act="addx">＋ 추가 메모 남기기 <small>특별한 일이 있었을 때</small></button>`;
+  }else{
+    body=`<label class="fld" for="xTime">시각</label><input class="txt" id="xTime" type="time" value="${d.time||''}">
+    <label class="fld" for="xMemo">메모</label>
+    <textarea class="txt memo" id="xMemo" rows="5" maxlength="5000" placeholder="특별한 일, 생각, 몸 상태…">${esc(d.memo)}</textarea>
+    ${legacyHTML(d.legacy, EM, false)}
+    <div class="note">추가 메모는 감정을 고르지 않고 자유롭게 적는 칸이에요. 하루 기록(기분·아침·저녁 감정)은 바뀌지 않아요.</div>`;
+  }
+  const html=`<h3>${p.m}월 ${p.d}일 (${wdOf(c.date)}) <small class="kind">${isD?'하루 기록':'추가 메모'}</small></h3>
+    ${body}
+    ${isD?`<div class="note">모든 항목은 골라도 되고 비워 둬도 돼요. 비워 둔 항목은 '기록 없음'으로 남아요.</div>`:''}
     <div class="acts">${c.id?`<button class="b danger${c.armed?' armed':''}" data-act="xdel">${c.armed?'정말 삭제':'삭제'}</button>`:''}
       <button class="b" data-act="xcancel">취소</button><button class="b pri" data-act="xsave">저장</button></div>`;
   const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; if(!first) sh.scrollTop=st; else sh.scrollTop=0;
 }
 function summaryOf(e, EM){
   const parts=[];
+  if(e.memo) parts.push(esc(e.memo.length>36?e.memo.slice(0,36)+'…':e.memo));
   if(e.emotions){ const ks=Object.keys(e.emotions); parts.push(ks.length?ks.map(k=>`${esc(EM.get(k)?.name||k)}(${INT_LBL[e.emotions[k]-1]})`).join(' '):'감정 없음'); }
   if(e.areas.length){ const AM=areaMap(); parts.push(e.areas.map(a=>esc(AM.get(a)?.name||a)).join('·')); }
-  if(e.memo) parts.push('메모');
   return parts.join(' · ') || '내용 없음';
 }
+function slotOut(x){
+  const emotions = x.emo ? {[x.emo.id]:x.emo.lv} : (x.none ? {} : null);
+  return cleanSlot({emotions, areas:[...x.areas], memo:x.memo.trim()});
+}
 function draftEmpty(c){
-  const d=c.draft;
-  const emoNull = !Object.keys(d.emo).length && !d.noEmo;
-  return !d.mood && !d.fluct && !d.sleep && !d.body && emoNull && !d.areas.size && !d.memo.trim();
+  const d=c.draft, L=d.legacy, legacy=!!(L.emotions || L.areas.length || L.memo);
+  if(c.kind==='extra') return !d.memo.trim() && !legacy;
+  return !d.mood && !d.fluct && !d.sleep && !d.body && !slotOut(d.am) && !slotOut(d.pm) && !legacy;
 }
 function saveEntry(quiet){
   const c=sheetCtx; if(!c || c.type!=='entry') return false;
   const d=c.draft;
   if(draftEmpty(c)){ if(!quiet) toast('적은 내용이 없어요. 지우려면 삭제를 눌러 주세요'); return false; }
   if(c.kind==='extra' && d.time && !RX_T.test(d.time)){ toast('시각을 확인해 주세요'); return false; }
-  const emotions = Object.keys(d.emo).length ? {...d.emo} : (d.noEmo ? {} : null);
-  const isD=c.kind==='daily', now=nowISO();
-  const fields = {mood:isD?d.mood:null, fluct:isD?d.fluct:null, sleep:isD?d.sleep:null, body:isD?d.body:null,
-    emotions, areas:[...d.areas], memo:d.memo.trim(), time:isD?(c.id?(mood.entries.find(x=>x.id===c.id)?.time??null):(c.date===todayStr()?nowHM():null)):(d.time||null)};
+  const isD=c.kind==='daily', now=nowISO(), L=d.legacy;
+  const fields = isD
+    ? {mood:d.mood, fluct:d.fluct, sleep:d.sleep, body:d.body, am:slotOut(d.am), pm:slotOut(d.pm),
+       emotions:L.emotions, areas:[...L.areas], memo:L.memo,
+       time:c.id?(mood.entries.find(x=>x.id===c.id)?.time??null):(c.date===todayStr()?nowHM():null)}
+    : {mood:null, fluct:null, sleep:null, body:null, emotions:L.emotions, areas:[...L.areas], memo:d.memo.trim(), time:d.time||null};
   const before=JSON.stringify(mood.entries);
   if(c.id){
     const e=mood.entries.find(x=>x.id===c.id); if(!e) return false;
@@ -1526,7 +1674,9 @@ function parseBackup(text){
   if(full && d.settings && typeof d.settings==='object') p.settings=d.settings;
   return p;
 }
-const canon = e => JSON.stringify([e.date,e.kind,e.time,e.mood,e.fluct,e.sleep,e.body,e.emotions?Object.keys(e.emotions).sort().map(k=>[k,e.emotions[k]]):null,[...e.areas].sort(),e.memo]);
+const canonEmo = x => x ? Object.keys(x).sort().map(k=>[k,x[k]]) : null;
+const canonSlot = x => x ? [canonEmo(x.emotions),[...x.areas].sort(),x.memo] : null;
+const canon = e => JSON.stringify([e.date,e.kind,e.time,e.mood,e.fluct,e.sleep,e.body,canonEmo(e.emotions),[...e.areas].sort(),e.memo,canonSlot(e.am),canonSlot(e.pm)]);
 function planMerge(p){
   const out={};
   if(p.habit){
@@ -1730,19 +1880,27 @@ function csvHabit(c){
   return {rows, r, note:'1 = 칠함, 빈칸 = 칠한 기록 없음(안 했음과 기록 안 함을 구별할 수 없음)'};
 }
 function moodCols(){ return {E:mood.emotions, A:mood.areas}; }
+// 아침·저녁 칸을 CSV 열로: [감정, 강도, 감정적음(1/0/빈칸), 영역]
+function slotCSV(x, EM, AM){
+  if(!x) return ['','','',''];
+  const b=slotEmo(x);
+  return [b?(EM.get(b.id)?.name||b.id):'', b?b.lv:'', x.emotions?1:0, x.areas.map(a=>AM.get(a)?.name||a).join('; ')];
+}
+const SLOT_HEAD = n => [`${n}감정`,`${n}강도(1-3)`,`${n}감정적음`,`${n}영역`];
+function entryEmoMax(e){ const o={}; let any=false; if(e) for(const u of units(e)) if(u.emotions){ any=true; for(const k in u.emotions) o[k]=Math.max(o[k]||0,u.emotions[k]); } return any?o:null; }
 function csvDaily(c){
   const r=exportRange(c, moodNatural()); if(!r) return null;
-  const idx=indexEntries(), {E,A}=moodCols();
-  const head=['날짜','요일','하루기록','기분(1-5)','감정기복(1-3)','수면의질(1-3)','신체컨디션(1-3)','감정상세기록',...E.map(e=>'감정:'+e.name),...A.map(a=>'영역:'+a.name),'추가기록수'];
-  if(c.memo) head.push('메모');
+  const idx=indexEntries(), {E,A}=moodCols(), EM=emoMap(), AM=areaMap();
+  const head=['날짜','요일','하루기록','기분(1-5)','수면의질(1-3)','신체컨디션(1-3)',...SLOT_HEAD('아침'),...SLOT_HEAD('저녁'),'감정기복(1-3,예전기록)','감정상세기록',...E.map(e=>'감정:'+e.name),...A.map(a=>'영역:'+a.name),'추가메모수'];
+  if(c.memo) head.push('아침메모','저녁메모','하루메모(예전기록)');
   const rows=[head];
   for(const ds of datesBetween(r[0],r[1])){
-    const d=idx.get(ds), e=d&&d.daily;
-    const er = e ? (e.emotions?1:0) : '';
-    rows.push([ds, wdOf(ds), e?1:0, e?lvTxt(e.mood):'', e?lvTxt(e.fluct):'', e?lvTxt(e.sleep):'', e?lvTxt(e.body):'', er,
-      ...E.map(x=> e&&e.emotions ? (e.emotions[x.id]||0) : ''),
-      ...A.map(x=> e ? (e.areas.includes(x.id)?1:0) : ''),
-      d?d.extras.length:0, ...(c.memo?[e?e.memo:'']:[])]);
+    const d=idx.get(ds), e=d&&d.daily, em=entryEmoMax(e), ar=new Set(); if(e) for(const u of units(e)) for(const a of u.areas) ar.add(a);
+    rows.push([ds, wdOf(ds), e?1:0, e?lvTxt(e.mood):'', e?lvTxt(e.sleep):'', e?lvTxt(e.body):'',
+      ...slotCSV(e&&e.am,EM,AM), ...slotCSV(e&&e.pm,EM,AM), e?lvTxt(e.fluct):'', e?(em?1:0):'',
+      ...E.map(x=> em ? (em[x.id]||0) : ''),
+      ...A.map(x=> e ? (ar.has(x.id)?1:0) : ''),
+      d?d.extras.length:0, ...(c.memo?[e&&e.am?e.am.memo:'', e&&e.pm?e.pm.memo:'', e?e.memo:'']:[])]);
   }
   return {rows, r};
 }
@@ -1750,42 +1908,47 @@ function entriesIn(r){ return mood.entries.filter(e=>e.date>=r[0]&&e.date<=r[1])
 function csvEntries(c){
   const r=exportRange(c, moodNatural()); if(!r) return null;
   const EM=emoMap(), AM=areaMap();
-  const head=['기록ID','날짜','요일','시각','유형','기분(1-5)','감정기복(1-3)','수면의질(1-3)','신체컨디션(1-3)','감정상세기록','감정(강도)','생활영역','입력시각','수정시각'];
-  if(c.memo) head.push('메모');
+  const head=['기록ID','날짜','요일','시각','유형','기분(1-5)','수면의질(1-3)','신체컨디션(1-3)',...SLOT_HEAD('아침'),...SLOT_HEAD('저녁'),'감정기복(1-3,예전기록)','예전방식감정(강도)','예전방식영역','입력시각','수정시각'];
+  if(c.memo) head.push('아침메모','저녁메모','메모(추가메모·예전기록)');
   const rows=[head];
-  for(const e of entriesIn(r)) rows.push([e.id, e.date, wdOf(e.date), e.time||'', e.kind==='daily'?'하루기록':'추가기록', lvTxt(e.mood), lvTxt(e.fluct), lvTxt(e.sleep), lvTxt(e.body),
-    e.emotions?1:0, e.emotions?Object.keys(e.emotions).map(k=>`${EM.get(k)?.name||k}:${e.emotions[k]}`).join('; '):'',
-    e.areas.map(a=>AM.get(a)?.name||a).join('; '), e.createdAt||'', e.updatedAt||'', ...(c.memo?[e.memo]:[])]);
+  for(const e of entriesIn(r)) rows.push([e.id, e.date, wdOf(e.date), e.time||'', e.kind==='daily'?'하루기록':'추가메모', lvTxt(e.mood), lvTxt(e.sleep), lvTxt(e.body),
+    ...slotCSV(e.am,EM,AM), ...slotCSV(e.pm,EM,AM), lvTxt(e.fluct),
+    e.emotions?(Object.keys(e.emotions).map(k=>`${EM.get(k)?.name||k}:${e.emotions[k]}`).join('; ')||'감정 없음'):'',
+    e.areas.map(a=>AM.get(a)?.name||a).join('; '), e.createdAt||'', e.updatedAt||'', ...(c.memo?[e.am?e.am.memo:'', e.pm?e.pm.memo:'', e.memo]:[])]);
   return {rows, r};
 }
 function csvLinks(c){
   const r=exportRange(c, moodNatural()); if(!r) return null;
   const EM=emoMap(), AM=areaMap();
-  const rows=[['기록ID','날짜','시각','유형','항목종류','항목ID','항목이름','감정군','강도(1-3)']];
+  const SN={am:'아침',pm:'저녁',day:'하루전체(예전기록)',extra:'추가기록(예전기록)'};
+  const rows=[['기록ID','날짜','시각','유형','시간대','항목종류','항목ID','항목이름','감정군','강도(1-3)']];
   for(const e of entriesIn(r)){
-    const kind=e.kind==='daily'?'하루기록':'추가기록';
-    if(e.emotions) for(const k in e.emotions){ const x=EM.get(k); rows.push([e.id,e.date,e.time||'',kind,'감정',k,x?x.name:k,x?grpOf(x.group).name:'',e.emotions[k]]); }
-    for(const a of e.areas) rows.push([e.id,e.date,e.time||'',kind,'생활영역',a,AM.get(a)?.name||a,'','']);
+    const kind=e.kind==='daily'?'하루기록':'추가메모';
+    for(const u of units(e)){
+      if(u.emotions) for(const k in u.emotions){ const x=EM.get(k); rows.push([e.id,e.date,e.time||'',kind,SN[u.slot],'감정',k,x?x.name:k,x?grpOf(x.group).name:'',u.emotions[k]]); }
+      for(const a of u.areas) rows.push([e.id,e.date,e.time||'',kind,SN[u.slot],'생활영역',a,AM.get(a)?.name||a,'','']);
+    }
   }
   return {rows, r};
 }
 function csvCombined(c){
   const r=exportRange(c, combinedNatural()); if(!r) return null;
-  const idx=indexEntries(), hd=headacheDays(), {E}=moodCols();
-  const head=['날짜','요일','두통기록','하루기록','기분(1-5)','감정기복(1-3)','수면의질(1-3)','신체컨디션(1-3)','감정상세기록(그날)',...E.map(e=>'감정최대:'+e.name),'추가기록수'];
+  const idx=indexEntries(), hd=headacheDays(), {E}=moodCols(), EM=emoMap(), AM=areaMap();
+  const head=['날짜','요일','두통기록','하루기록','기분(1-5)','수면의질(1-3)','신체컨디션(1-3)',...SLOT_HEAD('아침'),...SLOT_HEAD('저녁'),'감정기복(1-3,예전기록)','감정상세기록(그날)',...E.map(e=>'감정최대:'+e.name),'추가메모수'];
   const rows=[head];
   for(const ds of datesBetween(r[0],r[1])){
     const d=idx.get(ds), e=d&&d.daily, de=dayEmo(d);
-    rows.push([ds, wdOf(ds), hd?(hd.has(ds)?1:''):'', e?1:0, e?lvTxt(e.mood):'', e?lvTxt(e.fluct):'', e?lvTxt(e.sleep):'', e?lvTxt(e.body):'',
+    rows.push([ds, wdOf(ds), hd?(hd.has(ds)?1:''):'', e?1:0, e?lvTxt(e.mood):'', e?lvTxt(e.sleep):'', e?lvTxt(e.body):'',
+      ...slotCSV(e&&e.am,EM,AM), ...slotCSV(e&&e.pm,EM,AM), e?lvTxt(e.fluct):'',
       d?(de.detail?1:0):'', ...E.map(x=>de.detail?(de.emo[x.id]||0):''), d?d.extras.length:0]);
   }
   return {rows, r};
 }
 const CSV_KINDS = {
   habit:   {fn:csvHabit,    name:'습관기록',        title:'습관 기록장 (날짜별)',             sub:'모든 습관 · Headache · Bio rythme 포함'},
-  daily:   {fn:csvDaily,    name:'감정-일별',       title:'감정 기록 · 날짜별 하루 기록',      sub:'기분·기복·수면·컨디션·감정·영역'},
-  entries: {fn:csvEntries,  name:'감정-개별기록',   title:'감정 기록 · 기록 하나하나',         sub:'하루 기록과 추가 기록을 모두 한 줄씩'},
-  links:   {fn:csvLinks,    name:'감정-기록별연결', title:'기록별 감정·영역 연결표',           sub:'기록ID로 묶인 감정과 영역 (긴 형식)'},
+  daily:   {fn:csvDaily,    name:'감정-일별',       title:'감정 기록 · 날짜별 하루 기록',      sub:'기분·아침·저녁 감정·수면·컨디션·영역'},
+  entries: {fn:csvEntries,  name:'감정-개별기록',   title:'감정 기록 · 기록 하나하나',         sub:'하루 기록과 추가 메모를 모두 한 줄씩'},
+  links:   {fn:csvLinks,    name:'감정-기록별연결', title:'시간대별 감정·영역 연결표',         sub:'기록ID·시간대로 묶인 감정과 영역 (긴 형식)'},
   combined:{fn:csvCombined, name:'감정-두통-통합',  title:'감정 + 두통 날짜별 통합',           sub:'두통 있는 날은 감정 기록이 없어도 포함'}
 };
 function rangeControls(c){
@@ -1800,7 +1963,7 @@ function csvSheet(){
     ${rangeControls(c)}
     <div class="fld">파일 고르기 <small>누르면 바로 내려받아요</small></div>
     ${Object.entries(CSV_KINDS).map(([k,v])=>`<button class="mi slim" data-csv="${k}"><span>${v.title}<small>${v.sub}</small></span><span class="chev">⤓</span></button>`).join('')}
-    <div class="note">빈칸은 '기록 없음'이에요. 0은 '감정을 적었지만 그 감정은 고르지 않음' 또는 '고르지 않은 영역'이에요. 기분 1~5, 기복·수면·컨디션 1~3, 감정 강도 1(약함)~3(강함).</div>
+    <div class="note">빈칸은 '기록 없음'이에요. 0은 '감정을 적었지만 그 감정은 고르지 않음' 또는 '고르지 않은 영역'이에요. 기분 1~5, 수면·컨디션 1~3, 감정 강도 1(약함)~3(강함). 아침·저녁의 '감정적음'이 1인데 감정이 비어 있으면 '특별한 감정 없음'으로 적은 거예요.</div>
     <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`;
   if(sheetCtx===c){ const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st; } else openSheet(html,c);
 }
@@ -1822,18 +1985,20 @@ function aiGuide(hh){
     timezone:'모든 날짜와 시각은 한국 표준시(Asia/Seoul, UTC+9) 기준입니다. date는 그 기록이 속한 날짜입니다.',
     scales:{
       mood:{meaning:'하루 전체의 전반적인 기분 (하루 기록에만 있음)', values:{1:'매우 나쁨',2:'나쁨',3:'보통',4:'좋음',5:'매우 좋음'}},
-      fluctuation:{meaning:'하루 중 감정이 변한 정도에 대한 주관적 느낌. 기분이 좋았는지와는 별개', values:{1:'거의 없음',2:'다소 있음',3:'심함'}},
+      fluctuation:{meaning:'하루 중 감정이 변한 정도에 대한 주관적 느낌. 지금은 입력하지 않으며 예전 기록에만 있을 수 있음', values:{1:'거의 없음',2:'다소 있음',3:'심함'}},
       sleep:{meaning:'전날 밤부터 당일 아침까지의 주관적 수면의 질 (수면 시간은 기록하지 않음)', values:{1:'나쁨',2:'보통',3:'좋음'}},
       body:{meaning:'당일의 전반적인 신체 컨디션', values:{1:'나쁨',2:'보통',3:'좋음'}},
       emotionIntensity:{meaning:'개별 감정의 강도', values:{1:'약함',2:'보통',3:'강함'}}
     },
     missingData:'null은 기록하지 않았다는 뜻입니다. 0점, 보통, 감정 없음으로 해석하지 마세요. 기록이 없는 날을 보간하지 마세요.',
+    morningEvening:'하루 기록의 morning(아침)과 evening(저녁)은 그 시간대의 대표 감정 하나와 강도, 관련 생활 영역, 메모입니다. null이면 그 시간대를 기록하지 않았다는 뜻입니다. emotionRecorded=true이고 emotion=null이면 특별히 떠오르는 감정이 없었다고 적은 경우입니다. 대표 감정 하나만 고르므로 다른 감정이 없었다는 뜻은 아닙니다. 같은 날 아침과 저녁을 비교해 하루 안의 변화를 볼 수 있습니다.',
+    legacy:'daily.emotions·areas·memo와 extras의 감정·영역은 아침·저녁 기능 이전 방식으로 적은 하루 전체 기록입니다. 시간대를 알 수 없습니다.',
     emotionsRecorded:'emotionsRecorded=false(emotions가 비어 있고 상세 기록 안 함): 그 기록에서는 감정을 자세히 적지 않았으므로 어떤 감정이 있었는지 알 수 없습니다. emotionsRecorded=true이고 emotions가 빈 목록: 감정을 확인했지만 특별한 감정이 없었다고 적은 경우입니다. emotionsRecorded=true일 때 목록에 없는 감정은 그 기록에서 고르지 않은 감정입니다.',
-    entryKinds:{daily:'하루 기록: 하루에 하나. 기분·기복·수면·컨디션은 이 기록에만 있습니다.', extra:'추가 기록: 특별한 감정 변화나 사건이 있을 때 남긴 기록. time은 사용자가 경험했다고 적은 시각입니다. 하루 기록을 덮어쓰지 않습니다.'},
+    entryKinds:{daily:'하루 기록: 하루에 하나. 기분·수면·컨디션과 아침·저녁 감정은 이 기록에만 있습니다.', extra:'추가 메모: 시각과 자유 메모만 적는 기록(메모를 포함하지 않으면 시각만 남습니다). 예전 방식으로 적은 감정·영역이 있을 수 있습니다. 하루 기록을 덮어쓰지 않습니다.'},
     areas:'생활 영역은 사용자가 그 기록과 관련 있다고 느낀 영역입니다. 원인을 확정한 것이 아닙니다.',
-    coOccurrence:'같은 기록(entry) 안에 함께 적힌 감정과 영역만 서로 연관된 것으로 보세요. 같은 날 따로 쓴 기록끼리는 묶지 마세요. 한 기록에 여러 감정과 여러 영역이 있으면 어느 감정이 어느 영역 때문인지는 알 수 없습니다(동시 출현 정보일 뿐입니다).',
+    coOccurrence:'같은 시간대(아침 또는 저녁) 또는 같은 예전 기록 안에 함께 적힌 감정과 영역만 서로 연관된 것으로 보세요. 아침 감정과 저녁 영역처럼 따로 적은 것끼리는 묶지 마세요. 한 기록에 여러 감정과 여러 영역이 있으면 어느 감정이 어느 영역 때문인지는 알 수 없습니다(동시 출현 정보일 뿐입니다).',
     headache: hh ? `days[].headache는 습관 기록장의 '${hh.name}' 습관에서 읽은 값입니다. true=두통을 칠한 날, null=칠한 기록이 없는 날입니다. 이 앱은 두통이 없던 날을 따로 기록하지 않으므로 null을 '두통 없음'으로 단정하지 마세요. 습관 시작일(${hh.start}) 이전은 두통 기록 기간이 아닙니다.` : '두통 습관이 연결되어 있지 않아 두통 정보가 없습니다.',
-    aggregation:'days[].dayEmotionMax는 그날 모든 기록(하루 기록+추가 기록) 중 감정별 가장 강한 강도입니다. 일별 발생 빈도는 같은 날 여러 번 적어도 하루로 셉니다. 평균 강도는 감정이 적힌 날들의 일별 최대 강도를 평균합니다.',
+    aggregation:'days[].dayEmotionMax는 그날 모든 기록(아침·저녁·예전 기록) 중 감정별 가장 강한 강도입니다. 일별 발생 빈도는 같은 날 여러 번 적어도 하루로 셉니다. 평균 강도는 감정이 적힌 날들의 일별 최대 강도를 평균합니다.',
     excluded:'Bio rythme와 그 밖의 습관 기록, 앱 설정은 넣지 않았습니다. 호르몬 주기 등은 기록하지 않습니다.',
     caution:'패턴은 관찰된 동시 발생일 뿐 인과관계나 의학적 상태를 뜻하지 않습니다.'
   };
@@ -1843,7 +2008,15 @@ function aiObject(c){
   const idx=indexEntries(), hd=headacheDays(), hh=headacheHabit(), EM=emoMap(), AM=areaMap();
   const ent = e => {
     const o={id:e.id, kind:e.kind, date:e.date, time:e.time};
-    if(e.kind==='daily') Object.assign(o,{mood:e.mood, fluctuation:e.fluct, sleep:e.sleep, body:e.body});
+    if(e.kind==='daily'){
+      Object.assign(o,{mood:e.mood, sleep:e.sleep, body:e.body});
+      if(e.fluct) o.fluctuation=e.fluct;
+      for(const [k,key] of [['am','morning'],['pm','evening']]){
+        const x=e[k], b=slotEmo(x);
+        o[key] = x ? {emotionRecorded:!!x.emotions, emotion: b?{id:b.id, name:EM.get(b.id)?.name||b.id, group:EM.get(b.id)?.group||null, intensity:b.lv}:null,
+          areas:x.areas.map(a=>({id:a, name:AM.get(a)?.name||a})), ...(c.memo?{memo:x.memo||null}:{})} : null;
+      }
+    }
     o.emotionsRecorded = !!e.emotions;
     o.emotions = e.emotions ? Object.keys(e.emotions).map(k=>({id:k, name:EM.get(k)?.name||k, group:EM.get(k)?.group||null, intensity:e.emotions[k]})) : [];
     o.areas = e.areas.map(a=>({id:a, name:AM.get(a)?.name||a}));
@@ -1877,7 +2050,7 @@ function aiSheet(){
     ${rangeControls(c)}
     <div class="fld">내보내기 전 확인</div>
     <div class="kv"><span>기간</span><b>${r?`${r[0].replace(/-/g,'.')} ~ ${r[1].replace(/-/g,'.')} (${datesBetween(r[0],r[1]).length}일)`:'기간을 확인해 주세요'}</b></div>
-    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (하루·추가 기록, 감정, 영역, 수면, 컨디션), 두통 기록${hh?` ('${esc(hh.name)}')`:' (연결 안 됨)'}, 항목 설명</b></div>
+    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (기분, 아침·저녁 감정, 영역, 수면, 컨디션, 추가 메모 시각), 두통 기록${hh?` ('${esc(hh.name)}')`:' (연결 안 됨)'}, 항목 설명</b></div>
     <div class="kv"><span>빠지는 것</span><b>Bio rythme 등 다른 습관, 앱 설정${c.memo?'':', 자유 메모'}</b></div>
     <div class="kv"><span>자유 메모</span><b>${c.memo?'<span class="w">포함</span> — 다른 사람이나 업무 내용이 있는지 확인하세요':'포함하지 않음'}</b></div>
     <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b pri" data-act="aigo">파일 만들기</button></div>`;
@@ -1895,8 +2068,21 @@ function doAI(){
    이벤트
    ====================================================================== */
 function setLevel(f, v){ const c=sheetCtx; if(!c||c.type!=='entry') return; c.draft[f] = c.draft[f]===v ? null : v; c.dirty=true; renderEntrySheet(); }
-function cycleEmo(id){ const c=sheetCtx; if(!c||c.type!=='entry') return; const lv=((c.draft.emo[id]||0)+1)%4; if(lv) c.draft.emo[id]=lv; else delete c.draft.emo[id]; if(lv) c.draft.noEmo=false; c.dirty=true; try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} renderEntrySheet(); }
-function toggleArea(id){ const c=sheetCtx; if(!c||c.type!=='entry') return; const s=c.draft.areas; s.has(id)?s.delete(id):s.add(id); c.dirty=true; renderEntrySheet(); }
+// 대표 감정은 하나: 같은 감정을 다시 누르면 약함 → 보통 → 강함 → 해제, 다른 감정을 누르면 그 감정으로 바뀜
+function cycleSlotEmo(id){ const c=sheetCtx; if(!c||c.type!=='entry'||c.kind!=='daily') return; const S=c.draft[c.tab];
+  if(S.emo && S.emo.id===id){ S.emo = S.emo.lv<3 ? {id, lv:S.emo.lv+1} : null; } else S.emo={id, lv:1};
+  if(S.emo) S.none=false; c.dirty=true; try{ navigator.vibrate && navigator.vibrate(8); }catch(e){} renderEntrySheet(); }
+function toggleSlotArea(id){ const c=sheetCtx; if(!c||c.type!=='entry'||c.kind!=='daily') return; const s=c.draft[c.tab].areas; s.has(id)?s.delete(id):s.add(id); c.dirty=true; renderEntrySheet(); }
+function legacyMove(slot){ // 예전 방식 하루 기록을 아침이나 저녁으로 (저장 전까지는 초안만 바뀜)
+  const c=sheetCtx; if(!c||c.type!=='entry'||c.kind!=='daily') return; const L=c.draft.legacy, S=c.draft[slot];
+  const best=slotEmo({emotions:L.emotions});
+  if(best && S.emo && S.emo.id!==best.id){ toast(`${slot==='am'?'아침':'저녁'}에 이미 대표 감정이 있어요. 먼저 해제해 주세요`); return; }
+  if(best){ S.emo=best; S.none=false; delete L.emotions[best.id]; if(!Object.keys(L.emotions).length) L.emotions=null; }
+  else if(L.emotions){ if(!S.emo) S.none=true; L.emotions=null; }
+  for(const a of L.areas) S.areas.add(a); L.areas=[];
+  if(L.memo){ S.memo = S.memo.trim() ? S.memo.trim()+'\n'+L.memo : L.memo; L.memo=''; }
+  c.tab=slot; c.dirty=true; renderEntrySheet(); toast('옮겼어요 · 저장을 눌러야 반영돼요');
+}
 function moveToExtra(id){ // 하루 기록 창에서 추가 기록으로: 적던 내용이 있으면 먼저 저장
   const c=sheetCtx;
   if(c && c.type==='entry' && c.dirty && !draftEmpty(c)){ if(!saveEntry(true)) return; toast('하루 기록을 저장했어요'); renderMood(); }
@@ -1908,8 +2094,11 @@ document.addEventListener('click', e=>{
   if(ds.pg!==undefined) return go(+ds.pg);
   if(ds.day) return openEntry(ds.day, null, 'daily');
   if(ds.set) return setLevel(ds.set, +ds.v);
-  if(ds.emo) return cycleEmo(ds.emo);
-  if(ds.area) return toggleArea(ds.area);
+  if(ds.semo) return cycleSlotEmo(ds.semo);
+  if(ds.sarea) return toggleSlotArea(ds.sarea);
+  if(ds.tab && sheetCtx && sheetCtx.type==='entry'){ sheetCtx.tab=ds.tab; return renderEntrySheet(); }
+  if(ds.lmove) return legacyMove(ds.lmove);
+  if(ds.cmpall!==undefined){ cmpAll=!cmpAll; return renderMood(); }
   if(ds.xopen) return moveToExtra(ds.xopen);
   if(ds.mst){ moOpen.has(ds.mst)?moOpen.delete(ds.mst):moOpen.add(ds.mst); el.parentElement.classList.toggle('open'); return; }
   if(ds.anaOpen){ ana.open.has(ds.anaOpen)?ana.open.delete(ds.anaOpen):ana.open.add(ds.anaOpen); el.parentElement.classList.toggle('open'); return; }
@@ -1931,7 +2120,7 @@ document.addEventListener('click', e=>{
     case 'xsave': if(saveEntry()){ closeSheet(); renderMood(); toast('저장했어요'); } return;
     case 'xcancel': return closeSheet();
     case 'xdel': return deleteEntry();
-    case 'noemo': { const c=sheetCtx; if(!c||c.type!=='entry') return; const on=!(c.draft.noEmo && !Object.keys(c.draft.emo).length); c.draft.noEmo=on; if(on) c.draft.emo={}; c.dirty=true; return renderEntrySheet(); }
+    case 'snone': { const c=sheetCtx; if(!c||c.type!=='entry'||c.kind!=='daily') return; const S=c.draft[c.tab]; const on=!(S.none && !S.emo); S.none=on; if(on) S.emo=null; c.dirty=true; return renderEntrySheet(); }
     case 'addx': return moveToExtra(null);
     case 'emomgr': return emoMgrSheet();
     case 'emoadd': return emoEditSheet(null);
@@ -1964,7 +2153,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('input', e=>{
   const c=sheetCtx; if(!c) return; const id=e.target.id;
-  if(c.type==='entry'){ if(id==='xMemo'){ c.draft.memo=e.target.value; c.dirty=true; } if(id==='xTime'){ c.draft.time=e.target.value; c.dirty=true; } }
+  if(c.type==='entry'){ if(id==='xMemo'){ c.draft.memo=e.target.value; c.dirty=true; } if(id==='xSMemo' && c.kind==='daily'){ c.draft[c.tab].memo=e.target.value; c.dirty=true; } if(id==='xTime'){ c.draft.time=e.target.value; c.dirty=true; } }
   if(c.type==='csv'||c.type==='ai'){ if(id==='xFrom') c.from=e.target.value; if(id==='xTo') c.to=e.target.value; if(c.type==='ai' && (id==='xFrom'||id==='xTo')) clearTimeout(c.t), c.t=setTimeout(aiSheet,400); }
 });
 window.addEventListener('storage', e=>{
