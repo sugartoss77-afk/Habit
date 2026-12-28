@@ -384,6 +384,22 @@
   .words button{font-size:17px;min-height:32px;padding:1px 9px;border-radius:14px;border:1px dashed rgba(92,80,56,.35);background:#FDFCFA}
   .words button:active{background:#ECEAE4}
   .wtxt{min-height:56px;font-size:19px}
+  /* ================= 건강 기록장 ================= */
+  .pg.health{background-color:#EEF3E6}
+  .health .tape{background:repeating-linear-gradient(90deg,rgba(176,192,160,.55) 0 6px,rgba(176,192,160,.38) 6px 12px);
+    border-left:1px dashed rgba(130,150,115,.3);border-right:1px dashed rgba(130,150,115,.3)}
+  .health .menu-btn,.health .today-btn{background:#FAFCF6}
+  .health .menu-btn:active{background:#E2EAD8}
+  body.on-health .sheet{background:#FAFCF6}
+  .hname.static{cursor:default}.hname.static:active{opacity:1}
+  .c .hmk{position:absolute;z-index:4;right:0;top:-3px;font-size:11px;line-height:1;color:#5b4f3a;font-style:normal;pointer-events:none}
+  .c .hmk.n{font-size:12px;top:-2px;right:1px;color:var(--seal)}
+  .he-how{margin:-8px 2px 6px}
+  .he-soon{display:flex;gap:10px}
+  .he-soon>span{flex:1;border:1.5px dashed rgba(92,80,56,.35);border-radius:7px 5px 8px 6px;padding:8px 10px;font-size:22px;color:var(--ink-soft);background:rgba(250,252,246,.6)}
+  .he-soon small{display:block;font-size:14px}
+  .lnk{text-decoration:underline;font:inherit;color:var(--seal);padding:0}
+  .note.moved{margin:-6px 4px 12px}
 </style>
 </head>
 <body>
@@ -441,9 +457,35 @@
   <div class="foot" id="moFoot"></div>
 </div>
 </section>
+<section class="pg health" id="pgHealth" aria-label="건강 기록장">
+<div class="app">
+  <header class="top">
+    <div class="title"><i class="tape"></i><small>HEALTH LEDGER</small><h1>건강 기록장</h1></div>
+    <button class="menu-btn" data-act="menu" aria-label="메뉴">⋯</button>
+  </header>
+  <div class="mnav-wrap">
+    <div class="mnav">
+      <button class="arr" id="hePrev" aria-label="이전 달">‹</button>
+      <div class="mlabel"><b id="heTitle"></b><span id="heSub"></span><button class="today-btn" id="heToday" hidden>이번 달로</button></div>
+      <button class="arr" id="heNext" aria-label="다음 달">›</button>
+    </div>
+  </div>
+  <main id="heTracker"></main>
+  <section>
+    <div class="sec-title"><h2>약 · 병원</h2><span>다음 업데이트에서 생겨요</span></div>
+    <div class="he-soon"><span>약<small>약 사전 · 복약 이력 · 복약 통계</small></span><span>병원<small>병원 목록 · 방문 이력</small></span></div>
+    <div class="note">약과 병원은 증상 기록 창 안에서 그 증상과 함께 적게 돼요. 이 자리는 이력과 통계를 보는 곳이에요.</div>
+  </section>
+  <section>
+    <div class="sec-title"><h2>흐름 살펴보기</h2><span>기간별 기록 일수 · 날짜별 흐름</span></div>
+    <div id="heAna"></div>
+  </section>
+  <div class="foot" id="heFoot"></div>
+</div>
+</section>
 <div class="shade" id="shade"></div>
 </div>
-<nav class="dots" id="dots" aria-label="페이지"><button data-pg="0" aria-label="습관 기록장"><i></i></button><button data-pg="1" aria-label="감정 기록장"><i></i></button></nav>
+<nav class="dots" id="dots" aria-label="페이지"><button data-pg="0" aria-label="습관 기록장"><i></i></button><button data-pg="1" aria-label="감정 기록장"><i></i></button><button data-pg="2" aria-label="건강 기록장"><i></i></button></nav>
 
 <div class="dim" id="dim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -591,7 +633,8 @@ let lastToday = todayStr();
 const openStats = new Set();
 
 function visibleHabits(y,m){
-  return state.habits.filter(h=>{ const s=parse(habitStart(h)); return mkey(s.y,s.m)<=mkey(y,m); });
+  const mv=movedIds();
+  return state.habits.filter(h=>{ if(mv.has(h.id)) return false; const s=parse(habitStart(h)); return mkey(s.y,s.m)<=mkey(y,m); });
 }
 function minMonth(){
   const t=parse(todayStr()); let mk=mkey(t.y,t.m);
@@ -619,7 +662,8 @@ function render(){
 
   const hs=visibleHabits(y,m);
   let html='';
-  if(!state.habits.length){
+  const mvN=movedIds().size;
+  if(!state.habits.length || (!hs.length && state.habits.length===mvN && mvN)){
     html += `<div class="empty">아직 적어 둔 습관이 없어요.<br>최대 ${MAX}개까지 만들 수 있어요.</div>`;
   }else if(!hs.length){
     html += `<div class="empty">이 달에는 기록한 습관이 없어요.</div>`;
@@ -651,17 +695,20 @@ function render(){
   if(state.habits.length<MAX){
     html += `<button class="addcard" id="addBtn">＋ 습관 추가 <small>(${state.habits.length}/${MAX})</small></button>`;
   }
+  if(mvN) html += `<div class="note moved">${[headacheHabit(),bioHabit()].filter(h=>h&&movedIds().has(h.id)).map(h=>esc(h.name)).join(' · ')}은(는) 건강 기록장에서 기록해요${state.habits.length>=MAX?'':` · 습관 ${MAX}개 안에 포함돼요`}.</div>`;
   $('tracker').innerHTML=html;
   renderStats();
   renderFoot();
   renderMood();
+  renderHealth();
 }
 
 function renderStats(){
-  if(!state.habits.length){ $('stats').innerHTML=`<div class="nost">습관을 만들면 여기에 쌓여요.</div>`; return; }
+  const mv=movedIds(), shown=state.habits.filter(h=>!mv.has(h.id));
+  if(!shown.length){ $('stats').innerHTML=`<div class="nost">습관을 만들면 여기에 쌓여요.</div>`; return; }
   const today=todayStr(), t=parse(today);
   let html='';
-  for(const h of state.habits){
+  for(const h of shown){
     const s=stats(h), f=freqText(s), color=colorOf(h.color);
     const sp=parse(s.start);
     let ml='';
@@ -819,7 +866,7 @@ const EKEY = 'vintageHabitLedger.mood.v2';           // 감정 기록장: 감정
 const SKEY = 'vintageHabitLedger.settings.v1';
 const PRE_KEY = 'vintageHabitLedger.v1.before-mood-update';   // 업데이트 직전 습관 기록 사본(한 번만 만들고 덮어쓰지 않음)
 const SNAP_KEY = 'vintageHabitLedger.snapshot.before-restore'; // 마지막 복원 직전 상태
-const FULL_FORMAT = 'habit-ledger-full-backup', FULL_VER = 4;   // 4: 감정 기록을 에피소드 방식(moodLedger)으로
+const FULL_FORMAT = 'habit-ledger-full-backup', FULL_VER = 5;   // 4: 감정 기록을 에피소드 방식(moodLedger)으로 · 5: 건강 기록장(healthLedger) 추가
 const AI_FORMAT = 'mood-ledger-analysis', AI_VER = 3;
 const TZ = 'Asia/Seoul';
 
@@ -879,13 +926,15 @@ try{
 }catch(e){}
 
 /* ---------- 설정 ---------- */
-function setBlank(){ return {v:1, sound:true, anim:true, headache:'auto', lastFullBackup:null}; }
+function setBlank(){ return {v:1, sound:true, anim:true, headache:'auto', bio:'auto', moveHealth:true, lastFullBackup:null}; }
 function cleanSettings(s, base){
   const b = base || setBlank();
   if(s && typeof s==='object'){
     if(typeof s.sound==='boolean') b.sound=s.sound;
     if(typeof s.anim==='boolean') b.anim=s.anim;
     if(typeof s.headache==='string') b.headache=s.headache;
+    if(typeof s.bio==='string') b.bio=s.bio;
+    if(typeof s.moveHealth==='boolean') b.moveHealth=s.moveHealth;
     if(typeof s.lastFullBackup==='string') b.lastFullBackup=s.lastFullBackup;
   }
   return b;
@@ -1028,8 +1077,9 @@ function headacheDays(){
 /* ======================================================================
    페이지 넘김
    ====================================================================== */
-const PAGES = [$('pgHabit'), $('pgMood')];
-const THEME = ['#FFF7DC','#F8F7F4'];
+const PAGES = [$('pgHabit'), $('pgMood'), $('pgHealth')];
+const THEME = ['#FFF7DC','#F8F7F4','#EEF3E6'];
+const renderPage = i => { if(i===1) renderMood(); if(i===2) renderHealth(); };
 let curPage = 0, drag = null, turning = false;
 const sheetOpen = () => $('sheet').classList.contains('show');
 
@@ -1038,6 +1088,7 @@ function setPageClasses(i){
   $('shade').style.display='none'; $('shade').style.opacity='0';
   document.querySelectorAll('#dots button').forEach((b,j)=>{ b.classList.toggle('on', j===i); b.setAttribute('aria-current', j===i?'page':'false'); });
   document.body.classList.toggle('on-mood', i===1);
+  document.body.classList.toggle('on-health', i===2);
   const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', THEME[i]);
 }
 let actx = null, flipBuf = null, flipLoading = null;
@@ -1083,7 +1134,7 @@ function finishTurn(t, commit, animate){
     turning=false;
     if(commit){ curPage=t.target; }
     setPageClasses(curPage);
-    if(commit && curPage===1) renderMood();
+    if(commit) renderPage(curPage);
   };
   if(!animate){ done(); return; }
   turning=true;
@@ -1097,9 +1148,9 @@ function finishTurn(t, commit, animate){
 function go(i){
   if(i===curPage || turning || i<0 || i>=PAGES.length) return;
   if(sheetOpen()) closeSheet();
-  if(curPage!==1 && i===1) renderMood();
+  renderPage(i);
   flipSound();
-  if(!settings.anim){ curPage=i; setPageClasses(i); if(i===1) renderMood(); return; }
+  if(!settings.anim){ curPage=i; setPageClasses(i); return; }
   const t=prepTurn(i); posTurn(t,0); finishTurn(t,true,true);
 }
 const pagerEl = $('pager');
@@ -1136,7 +1187,7 @@ function endDrag(){
   const commit = moved > W*.28 || (v>.45 && moved>40);
   if(commit) flipSound();
   if(d.turn) finishTurn(d.turn, commit, true);
-  else if(commit){ curPage=d.target; setPageClasses(curPage); if(curPage===1) renderMood(); }
+  else if(commit){ curPage=d.target; setPageClasses(curPage); renderPage(curPage); }
 }
 pagerEl.addEventListener('touchend', endDrag);
 pagerEl.addEventListener('touchcancel', endDrag);
@@ -1229,10 +1280,11 @@ function recentCard(EM){
 function mcard(key, title, sub, body){
   return `<div class="mcard${moOpen.has(key)?' open':''}"><button data-mst="${key}"><span>${title}</span>${sub?`<small>${sub}</small>`:''}<span class="chev">▾</span></button><div class="mb">${body}</div></div>`;
 }
-function distRow(title, counts, cols, lbls, extra){
+function distRow(title, counts, cols, lbls, extra, unit){
+  unit = unit || '건';
   const tot=counts.reduce((a,b)=>a+b,0);
   const bar = tot ? counts.map((c,i)=>c?`<i style="flex:${c};background:${cols[i]}"></i>`:'').join('') : '';
-  return `<div class="drow"><div class="dl"><span>${title}</span><small>${tot?`${tot}건${extra||''}`:'기록 없음'}</small></div>
+  return `<div class="drow"><div class="dl"><span>${title}</span><small>${tot?`${tot}${unit}${extra||''}`:'기록 없음'}</small></div>
     ${tot?`<div class="dist">${bar}</div><div class="leg">${counts.map((c,i)=>`<span><i class="dot" style="background:${cols[i]}"></i>${lbls[i]} ${c}</span>`).join('')}</div>`:''}</div>`;
 }
 // 기간 안 기록의 집계. 횟수 = 그 감정을 고른 기록 수, 일수 = 그 감정을 고른 날 수
@@ -1393,9 +1445,11 @@ function heatmapHTML(r){
    감정 기록 창 · 날짜별 기록 목록
    ====================================================================== */
 function healthHint(ds){
-  const hd=headacheDays(), hh=headacheHabit();
-  if(!hd || !hd.has(ds)) return '';
-  return `<div class="hint">참고 · ${ds===todayStr()?'오늘':'이날'} <b>두통</b> 기록 있음 <small>(습관 기록장 '${esc(hh.name)}')</small></div>`;
+  const hd=headacheDays(), items=[];
+  if(hd && hd.has(ds)) items.push('두통');
+  if(health.records.some(r=>r.kind==='sleep' && r.date===ds)) items.push('수면장애');
+  if(!items.length) return '';
+  return `<div class="hint">참고 · ${ds===todayStr()?'오늘':'이날'} ${items.map(x=>`<b>${x}</b>`).join(' · ')} 기록 있음 <small>(건강 기록장)</small></div>`;
 }
 function daySheet(ds){
   const L=indexEps().get(ds)||[];
@@ -1570,7 +1624,7 @@ function menuSheet(){
     <button class="mi" data-act="emomgr"><span class="ic">◐</span><span>감정 항목 관리<small>감정 이름 바꾸기 · 추가 · 숨기기</small></span></button>
     <button class="mi" data-act="areamgr"><span class="ic">▦</span><span>생활 영역 관리<small>영역 이름 바꾸기 · 추가 · 숨기기</small></span></button>
     <button class="mi" data-act="wordmgr"><span class="ic">✐</span><span>감정 단어 예시<small>기록 창의 '단어 보기'에 나오는 단어 고치기</small></span></button>
-    <button class="mi" data-act="hlink"><span class="ic">✎</span><span>두통 기록 연결<small>지금: ${hh?esc(hh.name):'연결 안 됨'} (습관 기록장에서 읽기만 해요)</small></span></button>
+    <button class="mi" data-act="hhlink"><span class="ic">✎</span><span>두통 · Bio rythme 연결<small>두통: ${hh?esc(hh.name):'연결 안 됨'} · Bio rythme: ${bioHabit()?esc(bioHabit().name):'연결 안 됨'} · 습관 기록장에서 ${settings.moveHealth?'숨김':'보임'}</small></span></button>
     <div class="note">습관은 습관 기록장에서 이름을 눌러 고치고, '＋ 습관 추가'로 만들어요.</div>
     <div class="mgrp">페이지 넘김</div>
     <button class="tgl" data-act="tsound"><i>${settings.sound?'✓':''}</i>넘길 때 종이 소리</button>
@@ -1605,6 +1659,294 @@ function saveWords(){
 }
 
 /* ======================================================================
+   건강 기록장
+   - 두통·Bio rythme: 발생 표시는 지금처럼 습관 기록장 데이터(state.checks)에 그대로 둠.
+     두통의 상세 기록(시각·강도·메모)만 이곳에 따로 저장하고, 그날 두통 칸이 칠해져 있을 때만 보여 줌
+   - 수면장애·알러지: 하루 한 건. 기록이 있으면 그날 발생
+   - 기타: 하루 여러 건 (질환·증상 이름이 필요)
+   records: {id, kind:'sleep'|'head'|'allergy'|'etc', date, time, level(두통 1-3), symptoms(알러지), name(기타), memo, createdAt, updatedAt}
+   ====================================================================== */
+const HKEY = 'vintageHabitLedger.health.v1';
+const HE_PAPER = '#EEF3E6';
+const HKINDS = ['sleep','head','bio','allergy','etc'];
+const HK = {
+  sleep:  {name:'수면장애',   color:'#B8CEE2', one:true},
+  head:   {name:'두통',       color:null,      one:true},
+  bio:    {name:'Bio rythme', color:null,      one:true},
+  allergy:{name:'알러지',     color:'#B5DDD0', one:true},
+  etc:    {name:'기타',       color:'#CBBDE2', one:false}
+};
+const ALG = [['itch','묘기증'],['rhin','비염'],['other','기타']];
+const ALG_N = Object.fromEntries(ALG);
+const healthBlank = () => ({v:1, records:[], etcNames:[]});
+function cleanHRec(r){
+  if(!r || typeof r!=='object' || !r.id || !RX_D.test(r.date) || !HK[r.kind] || r.kind==='bio') return null;
+  const o={id:String(r.id).slice(0,40), kind:r.kind, date:r.date, time:RX_T.test(r.time)?r.time:null,
+    memo:typeof r.memo==='string'?r.memo.slice(0,5000):'', createdAt:typeof r.createdAt==='string'?r.createdAt:null, updatedAt:typeof r.updatedAt==='string'?r.updatedAt:null};
+  if(r.kind==='head') o.level=ival(r.level,1,3)||null;
+  if(r.kind==='allergy') o.symptoms=Array.isArray(r.symptoms)?[...new Set(r.symptoms.filter(s=>ALG_N[s]))]:[];
+  if(r.kind==='etc'){ o.name=typeof r.name==='string'?r.name.trim().slice(0,30):''; if(!o.name) return null; }
+  return o;
+}
+function cleanHealth(o){
+  const h=healthBlank(); let dropped=0;
+  if(o && typeof o==='object'){
+    const seen=new Set();
+    for(const r of (Array.isArray(o.records)?o.records:[])){ const c=cleanHRec(r); if(!c || seen.has(c.id)){ dropped++; continue; } seen.add(c.id); h.records.push(c); }
+    if(Array.isArray(o.etcNames)) h.etcNames=[...new Set(o.etcNames.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.trim().slice(0,30)))].slice(0,20);
+  }
+  return {health:h, dropped};
+}
+function loadHealth(){ try{ return cleanHealth(JSON.parse(localStorage.getItem(HKEY)||'null')).health; }catch(e){ return healthBlank(); } }
+let health = loadHealth();
+function saveHealth(){
+  try{ const s=JSON.stringify(health); localStorage.setItem(HKEY,s); return localStorage.getItem(HKEY)===s; }catch(e){ return false; }
+}
+function bioHabit(){
+  const s = settings.bio;
+  if(s==='') return null;
+  if(s && s!=='auto'){ const h=state.habits.find(x=>x.id===s); if(h) return h; }
+  return state.habits.find(h=>/bio\s*r?h?yth?m|배변/i.test(h.name)) || null;
+}
+// 건강 기록장으로 옮긴 습관(습관 기록장 화면과 통계에서 빼는 것)
+function movedIds(){
+  if(!settings.moveHealth) return new Set();
+  return new Set([headacheHabit(), bioHabit()].filter(Boolean).map(h=>h.id));
+}
+const habitOfKind = k => k==='head' ? headacheHabit() : k==='bio' ? bioHabit() : null;
+const hkColor = k => { const h=habitOfKind(k); return HK[k].color || (h ? colorOf(h.color) : (k==='head'?'#E6BCBA':'#EBC8AA')); };
+const hRecsOn = (k, ds) => health.records.filter(r=>r.kind===k && r.date===ds).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99') || String(a.createdAt).localeCompare(String(b.createdAt)));
+const hRec1 = (k, ds) => health.records.find(r=>r.kind===k && r.date===ds) || null;
+const hasDetail = r => !!(r && (r.time || r.level || r.memo || (r.symptoms&&r.symptoms.length)));
+// 그날 발생했는지 (두통·Bio rythme은 습관 칸, 나머지는 기록 유무)
+function hOn(k, ds){
+  if(k==='head' || k==='bio'){ const h=habitOfKind(k); return !!(h && ds>=h.start && state.checks[h.id] && state.checks[h.id][ds]); }
+  return health.records.some(r=>r.kind===k && r.date===ds);
+}
+function hDays(k, a, b){ // 기간 안 발생 날짜 Set
+  const s=new Set();
+  if(k==='head' || k==='bio'){ const h=habitOfKind(k); if(!h) return null; const c=state.checks[h.id]||{}; for(const d in c) if(c[d] && d>=h.start && d>=a && d<=b) s.add(d); }
+  else for(const r of health.records) if(r.kind===k && r.date>=a && r.date<=b) s.add(r.date);
+  return s;
+}
+function sleepDays(){ return new Set(health.records.filter(r=>r.kind==='sleep').map(r=>r.date)); }
+function firstHealthDate(){
+  let a=null; for(const r of health.records) if(!a || r.date<a) a=r.date;
+  for(const k of ['head','bio']){ const h=habitOfKind(k); if(h){ const c=state.checks[h.id]||{}; for(const d in c) if(c[d] && d>=h.start && (!a||d<a)) a=d; } }
+  return a;
+}
+
+/* ---------- 화면 ---------- */
+let hview = (()=>{ const t=parse(todayStr()); return {y:t.y,m:t.m}; })();
+const hana = {days:30, open:new Set(['days'])};
+function healthMinMonth(){
+  const t=parse(todayStr()); let mk=mkey(t.y,t.m);
+  const f=firstHealthDate(); if(f){ const p=parse(f); mk=Math.min(mk,mkey(p.y,p.m)); }
+  for(const k of ['head','bio']){ const h=habitOfKind(k); if(h){ const p=parse(h.start); mk=Math.min(mk,mkey(p.y,p.m)); } }
+  return mk;
+}
+function renderHealth(){
+  if(!$('heTracker')) return;
+  const today=todayStr(), t=parse(today), {y,m}=hview, n=dim(y,m);
+  $('heTitle').textContent=`${m}월`;
+  $('heSub').textContent=`${y}년 · ${n}일`;
+  $('hePrev').disabled = mkey(y,m)<=healthMinMonth();
+  $('heNext').disabled = mkey(y,m)>=mkey(t.y,t.m);
+  $('heToday').hidden = mkey(y,m)===mkey(t.y,t.m);
+  let html='';
+  for(const k of HKINDS){
+    const hab=habitOfKind(k), color=hkColor(k);
+    if((k==='head'||k==='bio') && !hab){
+      html+=`<div class="hcard"><div class="hhead"><span class="hname static">${hswatch(color,k)}<span class="nm">${HK[k].name}</span></span></div>
+        <div class="note" style="margin-top:0">습관 기록장의 ${k==='head'?'두통(Headache)':'Bio rythme'} 습관과 연결되지 않았어요. <button class="lnk" data-act="hhlink">연결하기</button></div></div>`;
+      continue;
+    }
+    const start = hab ? hab.start : '0000-00-00';
+    let rows=['',''], cnt=0;
+    for(let d=1; d<=31; d++){
+      const r=d<=16?0:1;
+      if(d>n){ rows[r]+=`<span class="c blank"></span>`; continue; }
+      const ds=ymd(y,m,d), w=wday(y,m,d), fut=ds>today, pre=ds<start, on=!pre && hOn(k,ds);
+      if(on) cnt++;
+      const cls=['c']; if(w===6)cls.push('sat'); if(w===0)cls.push('sun'); if(fut)cls.push('fut'); if(pre)cls.push('pre'); if(on)cls.push('on');
+      let mk='';
+      if(on && k==='etc'){ const L=hRecsOn('etc',ds); if(L.length>1) mk=`<i class="hmk n">${L.length}</i>`; else if(hasDetail(L[0])) mk='<i class="hmk">✎</i>'; }
+      else if(on && k!=='bio' && hasDetail(hRec1(k,ds))) mk='<i class="hmk">✎</i>';
+      const lab = `${HK[k].name} ${m}월 ${d}일 ${on?'기록 있음':'기록 없음'}`;
+      rows[r]+=`<button class="${cls.join(' ')}" data-hk="${k}" data-d="${ds}" aria-label="${lab}" aria-pressed="${on}"${fut||pre?' disabled':''}>`+
+        (on?hlSVG(hash(k+ds),color):'')+(ds===today?ringSVG(hash('r'+ds)):'')+`<span class="n">${d}</span>${mk}</button>`;
+    }
+    html+=`<div class="hcard"><div class="hhead"><span class="hname static">${hswatch(color,k)}<span class="nm">${HK[k].name}</span></span><span class="mstat"><b>${cnt}</b>/${n}</span></div>
+      <div class="row">${rows[0]}</div><div class="row">${rows[1]}</div></div>`;
+  }
+  html+=`<div class="note he-how">빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). ✎는 자세한 내용이 있는 날, 숫자는 그날 기타 기록 수예요.</div>`;
+  $('heTracker').innerHTML=html;
+  renderHealthAna();
+  $('heFoot').innerHTML=footHTML();
+}
+const hswatch = (c,k) => `<span class="sw">${hlSVG(hash('hk'+k),c,'')}</span>`;
+function renderHealthAna(){
+  const box=$('heAna'); if(!box) return;
+  const end=todayStr(), first=firstHealthDate();
+  const seg=`<div class="seg" data-noswipe>${[30,90,180].map(n=>`<button data-hana-days="${n}" class="${hana.days===n?'on':''}">최근 ${n}일</button>`).join('')}</div>`;
+  if(!first){ box.innerHTML=seg+`<div class="nost">건강 기록이 쌓이면 여기에서 기간별로 비교할 수 있어요.</div>`; return; }
+  const start=addDays(end,-(hana.days-1)), dates=datesBetween(start,end);
+  // 1) 항목별 기록 일수 (30·90·180일 나란히)
+  const per=[30,90,180].map(N=>{ const a=addDays(end,-(N-1)); return Object.fromEntries(HKINDS.map(k=>[k,hDays(k,a,end)])); });
+  let t1=`<table class="tbl"><thead><tr><th>항목</th><th>30일</th><th>90일</th><th>180일</th></tr></thead><tbody>`+
+    HKINDS.map(k=>`<tr><td>${hswatch(hkColor(k),k)}${HK[k].name}</td>${per.map(p=>`<td>${p[k]?p[k].size+'일':'–'}</td>`).join('')}</tr>`).join('')+`</tbody></table>
+    <div class="note">기록한 날의 수예요. 기록이 없는 날은 '기록 없음'일 뿐, 증상이 없던 날로 단정하지 않아요.${first>addDays(end,-179)?` 건강 기록은 ${first.replace(/-/g,'.')}부터 있어요.`:''}</div>`;
+  // 2) 날짜별 흐름
+  const sets=Object.fromEntries(HKINDS.map(k=>[k,hDays(k,start,end)]));
+  let t2=`<div class="trend" data-noswipe>`+HKINDS.filter(k=>sets[k]).map(k=>stripRow(k==='bio'?'Bio':HK[k].name, dates, ds=>{
+      if(k==='head' && sets.head.has(ds)){ const r=hRec1('head',ds); const c=hkColor('head'); return {c: r&&r.level ? shadeHead(r.level) : c}; }
+      return sets[k].has(ds)?{c:hkColor(k)}:{k:'zero'}; })).join('')+axisHTML(dates)+`</div>
+    <div class="note">칠한 칸은 기록이 있는 날이에요. 두통은 강도를 적은 날만 진하기가 달라요(연함 약함 · 진함 강함).</div>`;
+  // 3) 두통 강도 · 알러지 증상 · 기타 이름
+  const inR=r=>r.date>=start && r.date<=end;
+  const hd=sets.head; let lv=[0,0,0], noLv=0;
+  if(hd) for(const ds of hd){ const r=hRec1('head',ds); if(r&&r.level) lv[r.level-1]++; else noLv++; }
+  const alg={}; for(const r of health.records) if(r.kind==='allergy' && inR(r)) for(const s of r.symptoms) alg[s]=(alg[s]||0)+1;
+  const etc={}; for(const r of health.records) if(r.kind==='etc' && inR(r)) etc[r.name]=(etc[r.name]||0)+1;
+  let t3 = (hd ? distRow('두통 강도', lv, [shadeHead(1),shadeHead(2),shadeHead(3)], ['약함','보통','강함'], noLv?` · 강도 안 적음 ${noLv}일`:'', '일') : '') +
+    `<div class="drow"><div class="dl"><span>알러지 증상</span><small>${Object.keys(alg).length?'':'기록 없음'}</small></div>${Object.keys(alg).length?`<div class="leg">${ALG.filter(([k])=>alg[k]).map(([k,nm])=>`<span>${nm} ${alg[k]}일</span>`).join('')}</div>`:''}</div>`+
+    `<div class="drow"><div class="dl"><span>기타</span><small>${Object.keys(etc).length?'':'기록 없음'}</small></div>${Object.keys(etc).length?`<div class="leg">${Object.keys(etc).sort((a,b)=>etc[b]-etc[a]).map(k=>`<span>${esc(k)} ${etc[k]}건</span>`).join('')}</div>`:''}</div>`;
+  box.innerHTML = acardH('days','항목별 기록 일수','최근 30 · 90 · 180일', t1) + seg + acardH('trend','날짜별 흐름',`최근 ${hana.days}일`, t2) + acardH('more','두통 · 알러지 · 기타',`최근 ${hana.days}일`, t3);
+}
+function acardH(key,title,sub,body){
+  return `<div class="mcard${hana.open.has(key)?' open':''}"><button data-hana-open="${key}"><span>${title}</span><small>${sub}</small><span class="chev">▾</span></button><div class="mb">${body}</div></div>`;
+}
+const shadeHead = lv => ['#EFD3D1','#E0A5A1','#C7726C'][lv-1];
+
+/* ---------- 칸 누르기 ---------- */
+function hTap(btn){
+  const k=btn.dataset.hk, ds=btn.dataset.d;
+  if(ds>todayStr()) return;
+  if(k==='etc') return etcDay(ds);
+  const on=hOn(k,ds);
+  if(k==='bio' || !on){
+    if(k==='bio' || k==='head'){
+      const h=habitOfKind(k); if(!h) return;
+      const c=state.checks[h.id]=state.checks[h.id]||{};
+      if(k==='bio' && on) delete c[ds]; else c[ds]=1;
+      save();
+    }else{
+      const now=nowISO();
+      health.records.push(k==='allergy' ? {id:newId('hr'),kind:k,date:ds,time:null,symptoms:[],memo:'',createdAt:now,updatedAt:now}
+                                        : {id:newId('hr'),kind:k,date:ds,time:null,memo:'',createdAt:now,updatedAt:now});
+      if(!saveHealth()){ health=loadHealth(); toast('저장하지 못했어요'); return; }
+    }
+    try{ navigator.vibrate && navigator.vibrate(on?6:12); }catch(e){}
+    renderHealth();
+    const nb=document.querySelector(`#heTracker button.c[data-hk="${k}"][data-d="${ds}"] .hl`); if(nb) nb.classList.add('anim');
+    if(!(k==='bio') ) toast(`${HK[k].name}을(를) 칠했어요 · 다시 누르면 자세히 적을 수 있어요`);
+    return;
+  }
+  openHSheet(k, ds);
+}
+function hDraft(k, ds){
+  const r = k==='head' ? hRec1('head',ds) : hRec1(k,ds);
+  return {time:r?.time||'', level:r?.level||null, symptoms:new Set(r?.symptoms||[]), memo:r?.memo||''};
+}
+function openHSheet(k, ds, id){
+  const c={type:'hrec', kind:k, date:ds, id:id||null, armed:false};
+  if(k==='etc'){ const r=id?health.records.find(x=>x.id===id):null; c.draft={time:r?.time||'', name:r?.name||'', memo:r?.memo||''}; }
+  else c.draft=hDraft(k,ds);
+  openSheet('',c); renderHSheet();
+}
+function renderHSheet(){
+  const c=sheetCtx; if(!c||c.type!=='hrec') return;
+  const k=c.kind, d=c.draft, p=parse(c.date);
+  const title=`<h3>${HK[k].name} <small class="kind">${p.m}월 ${p.d}일 (${wdOf(c.date)})</small></h3>`;
+  let body='';
+  if(k==='sleep') body=`<div class="hint">전날 밤부터 이날 아침까지의 잠은 아침 날짜에 적어요.</div>
+    <label class="fld" for="hMemo">메모 <small>적지 않아도 돼요 · 잠들기 어려움, 자주 깸, 호흡 불편 등</small></label>`;
+  if(k==='head') body=`<div class="hint">두통은 하루에 한 건이에요. 하루 중 달라진 점은 메모에 적어 주세요.</div>
+    <div class="fld">시작 시각 <small>몰라도 돼요</small></div><div class="when"><input class="txt" type="time" id="hTime" value="${d.time}" aria-label="시각"></div>
+    <div class="fld">강도 <small>골라도 되고 안 골라도 돼요</small></div>${lvButtons('hlevel',d.level,[shadeHead(1),shadeHead(2),shadeHead(3)],['약함','보통','강함'])}
+    <label class="fld" for="hMemo">메모 <small>위치 · 양상 · 동반 증상 · 지속시간 · 일상에 미친 영향 등</small></label>`;
+  if(k==='allergy') body=`<div class="fld">증상 <small>여러 개 골라도 돼요</small></div>
+    <div class="chips">${ALG.map(([s,nm])=>{ const on=d.symptoms.has(s); return `<button type="button" class="chip${on?' on':''}" data-halg="${s}" aria-pressed="${on}">${on?hlSVG(hash(s+'al'),HK.allergy.color,''):''}<span>${on?'✓ ':''}${nm}</span></button>`; }).join('')}</div>
+    <label class="fld" for="hMemo">메모 <small>강도 · 의심되는 원인 · 그 밖의 증상 등</small></label>`;
+  if(k==='etc'){
+    const names=[...new Set([...health.etcNames])].slice(0,10);
+    body=`<label class="fld" for="hName">질환 또는 증상 이름 <small>꼭 적어 주세요</small></label>
+      <input class="txt" id="hName" maxlength="30" value="${esc(d.name)}" placeholder="예) 감기, 탈모">
+      ${names.length?`<div class="chips small" style="margin-top:6px">${names.map(nm=>`<button type="button" class="chip" data-hname="${esc(nm)}"><span>${esc(nm)}</span></button>`).join('')}</div>`:''}
+      <div class="fld">시각 <small>몰라도 돼요</small></div><div class="when"><input class="txt" type="time" id="hTime" value="${d.time}" aria-label="시각"></div>
+      <label class="fld" for="hMemo">메모 <small>적지 않아도 돼요</small></label>`;
+  }
+  const delLbl = k==='head' ? '두통 표시 지우기' : '지우기';
+  const canDel = k==='etc' ? !!c.id : true;
+  const html = title + body + `<textarea class="txt memo" id="hMemo" rows="3" maxlength="5000">${esc(d.memo)}</textarea>
+    <div class="note">약을 먹었거나 병원에 갔다면, 다음 업데이트부터 이 창에서 함께 적을 수 있어요.</div>
+    <div class="acts">${canDel?`<button class="b danger${c.armed?' armed':''}" data-act="hdel">${c.armed?'정말 지우기':delLbl}</button>`:''}
+      <button class="b" data-act="hcancel">취소</button><button class="b pri" data-act="hsave">저장</button></div>`;
+  const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st;
+}
+function hSyncDraft(){
+  const c=sheetCtx; if(!c||c.type!=='hrec') return;
+  const m=$('hMemo'), t=$('hTime'), n=$('hName');
+  if(m) c.draft.memo=m.value; if(t) c.draft.time=t.value; if(n) c.draft.name=n.value;
+}
+function saveHRec(){
+  const c=sheetCtx; if(!c||c.type!=='hrec') return;
+  hSyncDraft();
+  const k=c.kind, d=c.draft, now=nowISO(), before=JSON.stringify(health);
+  if(d.time && !RX_T.test(d.time)){ toast('시각을 확인해 주세요'); return; }
+  if(k==='etc'){
+    const nm=(d.name||'').trim().slice(0,30); if(!nm){ toast('질환이나 증상 이름을 적어 주세요'); return; }
+    let r=c.id?health.records.find(x=>x.id===c.id):null;
+    if(r) Object.assign(r,{name:nm,time:d.time||null,memo:d.memo.trim(),updatedAt:now});
+    else health.records.push({id:newId('hr'),kind:'etc',date:c.date,time:d.time||null,name:nm,memo:d.memo.trim(),createdAt:now,updatedAt:now});
+    health.etcNames=[nm,...health.etcNames.filter(x=>x!==nm)].slice(0,20);
+  }else{
+    let r=hRec1(k,c.date);
+    const f={time:d.time||null, memo:d.memo.trim()};
+    if(k==='head') f.level=d.level||null;
+    if(k==='allergy') f.symptoms=ALG.map(a=>a[0]).filter(s=>d.symptoms.has(s));
+    if(k==='head' && !f.time && !f.level && !f.memo){ if(r) health.records=health.records.filter(x=>x!==r); }   // 두통은 칸이 발생 기록이라 빈 상세는 남기지 않음
+    else if(r) Object.assign(r,f,{updatedAt:now});
+    else health.records.push({id:newId('hr'),kind:k,date:c.date,...f,createdAt:now,updatedAt:now});
+  }
+  if(!saveHealth()){ health=JSON.parse(before); toast('저장하지 못했어요'); return; }
+  renderHealth(); toast('저장했어요');
+  if(k==='etc') etcDay(c.date); else closeSheet();
+}
+function delHRec(){
+  const c=sheetCtx; if(!c||c.type!=='hrec') return;
+  if(!c.armed){ hSyncDraft(); c.armed=true; renderHSheet(); toast(c.kind==='head'?'한 번 더 누르면 이날 두통 표시와 자세한 내용을 지워요':'한 번 더 누르면 지워요'); return; }
+  const k=c.kind, before=JSON.stringify(health), bs=JSON.stringify(state);
+  if(k==='etc') health.records=health.records.filter(x=>x.id!==c.id);
+  else health.records=health.records.filter(x=>!(x.kind===k && x.date===c.date));
+  if(!saveHealth()){ health=JSON.parse(before); toast('지우지 못했어요'); return; }
+  if(k==='head'){ const h=headacheHabit(); if(h && state.checks[h.id]){ delete state.checks[h.id][c.date]; if(!save()){ state=JSON.parse(bs); } } }
+  renderHealth(); toast('지웠어요');
+  if(k==='etc' && hRecsOn('etc',c.date).length) etcDay(c.date); else closeSheet();
+}
+function etcDay(ds){
+  const L=hRecsOn('etc',ds); if(!L.length) return openHSheet('etc',ds);
+  const p=parse(ds);
+  openSheet(`<h3>기타 <small class="kind">${p.m}월 ${p.d}일 (${wdOf(ds)}) · ${L.length}건</small></h3>
+    ${L.map(r=>`<button class="ep-l" data-hetc="${esc(r.id)}"><b>${r.time||''}</b><div class="bd"><div class="em">${esc(r.name)}</div>${r.memo?`<small>${esc(memoCut(r.memo,40))}</small>`:''}</div><span class="chev">›</span></button>`).join('')}
+    <button class="addcard small" data-hetcadd="${ds}">＋ 이 날 다른 건강 문제 추가</button>
+    <div class="acts"><button class="b pri" id="sClose">닫기</button></div>`,{type:'hetcday', date:ds});
+}
+// 메뉴: 두통·Bio rythme 연결과 습관 기록장 숨기기
+function healthLinkSheet(){
+  const hh=headacheHabit(), bh=bioHabit();
+  const opt=(set,cur,v,label,sub)=>`<button class="mi slim${cur===v?' sel':''}" data-hhl="${set}|${esc(v)}"><span>${label}${sub?`<small>${sub}</small>`:''}</span><span class="chev">${cur===v?'✓':''}</span></button>`;
+  const list=(set,cur,auto,h)=>opt(set,cur,'auto','자동으로 찾기',`${auto}${cur==='auto'?` · 지금: ${h?esc(h.name):'찾지 못함'}`:''}`)+state.habits.map(x=>opt(set,cur,x.id,esc(x.name),'')).join('')+opt(set,cur,'','연결하지 않기','');
+  openSheet(`<h3>두통 · Bio rythme 연결</h3>
+    <div class="note" style="margin-top:0">두 항목의 기록은 지금처럼 습관 기록장 데이터에 그대로 있어요. 건강 기록장은 그 칸을 보여 주고 고치는 곳이에요. 두통의 시각·강도·메모만 건강 기록장에 따로 저장해요.</div>
+    <div class="mgrp">두통</div>${list('head',settings.headache,"이름이 'Headache' 또는 '두통'인 습관",hh)}
+    <div class="mgrp">Bio rythme</div>${list('bio',settings.bio,"이름이 'Bio rythme'인 습관",bh)}
+    <div class="mgrp">습관 기록장</div>
+    <button class="tgl" data-act="hmove"><i>${settings.moveHealth?'✓':''}</i>습관 기록장에서 두 항목 숨기기 <small>(통계에서도 빠져요 · 기록은 그대로)</small></button>
+    <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`,{type:'hhlink'});
+}
+
+/* ======================================================================
    파일 내려받기 · 전체 백업
    ====================================================================== */
 function download(name, text, type){
@@ -1619,12 +1961,14 @@ function entryRange(list){ let a=null,b=null; for(const e of list){ if(!a||e.dat
 function fullBackupObj(){
   return {app:'habit-ledger', format:FULL_FORMAT, formatVersion:FULL_VER,
     exportedAt:todayStr(), createdAt:nowISO(), timezone:TZ,
-    note:'습관 기록장 + 감정 기록장 전체 백업. 앱의 메뉴 → 백업에서 복원하기로 되살려요. 감정 기록과 메모가 들어 있으니 공유하지 마세요.',
+    note:'습관 기록장 + 감정 기록장 + 건강 기록장 전체 백업. 앱의 메뉴 → 백업에서 복원하기로 되살려요. 감정 기록과 메모가 들어 있으니 공유하지 마세요.',
     // 아래 네 항목은 이전 버전 앱의 '백업 불러오기'도 읽을 수 있는 기존 형식 그대로
     v:state.v||1, habits:state.habits, checks:state.checks, lastBackup:state.lastBackup||null,
     moodLedger:{v:mood.v, emotions:mood.emotions, areas:mood.areas, words:mood.words, episodes:mood.episodes},
-    settings:{sound:settings.sound, anim:settings.anim, headache:settings.headache},
-    counts:{habits:state.habits.length, checkedCells:countChecks(state), moodEpisodes:mood.episodes.length}};
+    healthLedger:{v:health.v, records:health.records, etcNames:health.etcNames,
+      note:'두통과 Bio rythme의 발생 날짜는 위 habits·checks(습관 기록장 데이터)에 있어요. 여기에는 두통의 시각·강도·메모와 수면장애·알러지·기타 기록이 있어요.'},
+    settings:{sound:settings.sound, anim:settings.anim, headache:settings.headache, bio:settings.bio, moveHealth:settings.moveHealth},
+    counts:{habits:state.habits.length, checkedCells:countChecks(state), moodEpisodes:mood.episodes.length, healthRecords:health.records.length}};
 }
 function doBackup(){
   const name=`습관기록장-전체백업-${stamp()}.json`;
@@ -1667,17 +2011,31 @@ function parseBackup(text){
   const hasHabit = Array.isArray(d.habits) && d.checks && typeof d.checks==='object';
   const hasMood = d.moodLedger && typeof d.moodLedger==='object' && Array.isArray(d.moodLedger.episodes);
   const hasLegacy = d.mood && typeof d.mood==='object' && Array.isArray(d.mood.entries);
-  if(!hasHabit && !hasMood && !hasLegacy) return {error:'습관 기록장 백업 파일이 아니에요.'};
+  const hasHealth = d.healthLedger && typeof d.healthLedger==='object' && Array.isArray(d.healthLedger.records);
+  if(!hasHabit && !hasMood && !hasLegacy && !hasHealth) return {error:'습관 기록장 백업 파일이 아니에요.'};
   const full = d.format===FULL_FORMAT;
   if(full && Number(d.formatVersion)>FULL_VER) return {error:'더 새로운 버전의 앱에서 만든 백업이에요. 앱을 먼저 업데이트해 주세요.'};
   const p={full, ver: full ? Number(d.formatVersion)||FULL_VER : 1, createdAt: d.createdAt || d.exportedAt || null};
   if(hasHabit) p.habit=cleanHabit(d);
   if(hasMood){ const r=cleanMood(d.moodLedger); p.mood=r.mood; p.moodDropped=r.dropped; }
   else if(hasLegacy){ p.lists=legacyLists(d.mood); p.legacyN=d.mood.entries.length; }
+  if(hasHealth){ const r=cleanHealth(d.healthLedger); p.health=r.health; p.healthDropped=r.dropped; }
   if(full && d.settings && typeof d.settings==='object') p.settings=d.settings;
   return p;
 }
 const canon = e => JSON.stringify([e.date,e.time,Object.keys(e.emotions).sort().map(k=>[k,e.emotions[k]]),[...e.areas].sort(),e.body,e.memo]);
+const hcanon = r => JSON.stringify([r.kind,r.date,r.time,r.level||null,r.symptoms||null,r.name||null,r.memo]);
+function healthPlan(cur, recs){ // 합치기: 같은 id는 지금 것 유지, 하루 한 건 항목은 같은 날 다른 기록이 있으면 지금 것 유지
+  const byId=new Map(cur.map(r=>[r.id,r])), day=new Set(cur.filter(r=>HK[r.kind].one).map(r=>r.kind+'|'+r.date));
+  const out={add:[], same:0, conflict:0, conflictDates:[]};
+  for(const r of recs){
+    const c=byId.get(r.id);
+    if(c){ if(hcanon(c)===hcanon(r)) out.same++; else { out.conflict++; out.conflictDates.push(r.date); } continue; }
+    if(HK[r.kind].one && day.has(r.kind+'|'+r.date)){ out.conflict++; out.conflictDates.push(r.date); continue; }
+    out.add.push(r); if(HK[r.kind].one) day.add(r.kind+'|'+r.date);
+  }
+  return out;
+}
 function listsOf(p){ return p.mood ? {emotions:p.mood.emotions, areas:p.mood.areas} : p.lists; }
 function planMerge(p){
   const out={};
@@ -1707,6 +2065,7 @@ function planMerge(p){
     if(L){ const EM=emoMap(), AM=areaMap(); r.addEmo=L.emotions.filter(x=>!EM.has(x.id)).length; r.addArea=L.areas.filter(x=>!AM.has(x.id)).length; }
     out.mood=r;
   }
+  if(p.health) out.health=healthPlan(health.records, p.health.records);
   return out;
 }
 function importFile(file){
@@ -1716,7 +2075,7 @@ function importFile(file){
   rd.onload=()=>{
     const p=parseBackup(String(rd.result));
     if(p.error){ openSheet(`<h3>복원할 수 없는 파일이에요</h3><div class="note" style="font-size:19px">${esc(p.error)}</div><div class="note">지금 기록은 아무것도 바뀌지 않았어요.</div><div class="acts"><button class="b" id="sClose">닫기</button></div>`,{type:'rerr'}); return; }
-    openSheet('',{type:'restore', p, mode:'merge', parts:{habit:!!p.habit, mood:!!p.mood, settings:false}, armed:false, plan:planMerge(p)});
+    openSheet('',{type:'restore', p, mode:'merge', parts:{habit:!!p.habit, mood:!!p.mood, health:!!p.health, settings:false}, armed:false, plan:planMerge(p)});
     renderRestoreSheet();
   };
   rd.readAsText(file);
@@ -1730,8 +2089,10 @@ function renderRestoreSheet(){
     <div class="kv"><span>형식</span><b>${p.full?`전체 백업 (버전 ${p.ver})`:'이전 형식 (습관 기록장만)'}</b></div>
     <div class="kv"><span>습관 기록장</span><b>${p.habit?`습관 ${p.habit.habits.length}개 · 칠한 칸 ${countChecks(p.habit)}개<br><small>${rng(hr)}</small>`:'들어 있지 않음'}</b></div>
     <div class="kv"><span>감정 기록장</span><b>${p.mood?`감정 기록 ${p.mood.episodes.length}건<br><small>${rng(mr)}</small>`:p.lists?`예전 방식 기록 ${p.legacyN}건 <small>(새 감정 기록장에서는 쓰지 않아 넣지 않아요)</small>`:'들어 있지 않음'}</b></div>
+    <div class="kv"><span>건강 기록장</span><b>${p.health?`건강 기록 ${p.health.records.length}건 <small>(두통·Bio rythme 칸은 습관 기록장 쪽에 들어 있어요)</small>`:'들어 있지 않음 <small>(두통·Bio rythme 칸은 습관 기록장 쪽)</small>'}</b></div>
     ${p.moodDropped?`<div class="warn">읽을 수 없는 감정 기록 ${p.moodDropped}건은 빼고 읽었어요.</div>`:''}
-    <div class="kv"><span>지금 이 휴대폰</span><b>습관 ${state.habits.length}개 · 칸 ${countChecks(state)}개 · 감정 기록 ${mood.episodes.length}건</b></div>
+    ${p.healthDropped?`<div class="warn">읽을 수 없는 건강 기록 ${p.healthDropped}건은 빼고 읽었어요.</div>`:''}
+    <div class="kv"><span>지금 이 휴대폰</span><b>습관 ${state.habits.length}개 · 칸 ${countChecks(state)}개 · 감정 기록 ${mood.episodes.length}건 · 건강 기록 ${health.records.length}건</b></div>
     <div class="fld">복원 방법</div>
     <div class="seg"><button data-rmode="merge" class="${c.mode==='merge'?'on':''}">합치기</button><button data-rmode="full" class="${c.mode==='full'?'on':''}">전체 복원</button></div>`;
   if(c.mode==='merge'){
@@ -1746,14 +2107,19 @@ function renderRestoreSheet(){
       if(r.addEmo||r.addArea) h+=`<li>새 감정 항목 ${r.addEmo}개, 새 생활 영역 ${r.addArea}개</li>`;
       if(r.conflict) h+=`<li class="w">내용이 다른 기록 ${r.conflict}건(${esc([...new Set(r.conflictDates)].slice(0,5).map(d=>d.slice(5).replace('-','/')).join(', '))}${r.conflictDates.length>5?' 등':''})은 지금 것을 지키고 백업 것은 넣지 않아요</li>`; }
     if(!p.mood) h+=`<li>이 파일에는 새 방식 감정 기록이 없어서, 지금 감정 기록 ${mood.episodes.length}건은 그대로 둬요</li>`;
+    if(pl.health){ const r=pl.health; h+=`<li>건강: 새 기록 ${r.add.length}건 더하기, 이미 같은 기록 ${r.same}건</li>`;
+      if(r.conflict) h+=`<li class="w">내용이 다르거나 같은 날 이미 적힌 건강 기록 ${r.conflict}건(${esc([...new Set(r.conflictDates)].slice(0,5).map(d=>d.slice(5).replace('-','/')).join(', '))}${r.conflictDates.length>5?' 등':''})은 지금 것을 지켜요</li>`; }
+    else h+=`<li>이 파일에는 건강 기록이 없어서, 지금 건강 기록 ${health.records.length}건은 그대로 둬요</li>`;
     h+=`</ul>`;
   }else{
     h+=`<div class="note" style="margin-top:0">고른 부분을 백업 파일 내용으로 <b>바꿔요</b>. 고르지 않은 부분은 그대로 둬요.</div>`;
     const part=(k,label,warn,avail)=>avail?`<button class="tgl" data-rpart="${k}"><i>${c.parts[k]?'✓':''}</i>${label}${c.parts[k]&&warn?`<small class="w"> — ${warn}</small>`:''}</button>`:'';
     h+=part('habit','습관 기록장',`지금 습관 ${state.habits.length}개·칸 ${countChecks(state)}개가 백업 내용으로 바뀌어요`,!!p.habit)+
        part('mood','감정 기록장',`지금 감정 기록 ${mood.episodes.length}건이 백업 내용으로 바뀌어요`,!!p.mood)+
+       part('health','건강 기록장 (두통 상세·수면장애·알러지·기타)',`지금 건강 기록 ${health.records.length}건이 백업 내용으로 바뀌어요`,!!p.health)+
        part('settings','설정 (소리·움직임·두통 연결)','',!!p.settings);
     if(!p.mood) h+=`<div class="note">이 파일에는 새 방식 감정 기록이 없어서 감정 기록장은 바꾸지 않아요. 지금 감정 기록은 그대로 남아요.</div>`;
+    if(!p.health) h+=`<div class="note">이 파일에는 건강 기록이 없어서 건강 기록장의 상세 기록은 바꾸지 않아요. 두통·Bio rythme 칸은 '습관 기록장'을 고르면 함께 바뀌어요.</div>`;
   }
   h+=`<button class="mi" data-act="prebk"><span class="ic">⤓</span><span>먼저 지금 기록을 백업하기<small>권장 · 복원 전 상태를 파일로 받아 둬요</small></span></button>
     <div class="note">복원 직전 상태는 휴대폰 안에도 한 번 더 저장해 두고, 메뉴의 '마지막 복원 전으로 되돌리기'로 되돌릴 수 있어요.</div>
@@ -1772,18 +2138,18 @@ function writeAll(map){ // map: key -> 문자열. 하나라도 실패하면 모�
   }
 }
 function takeSnapshot(){
-  try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at:nowISO(), habit:localStorage.getItem(KEY), ep:localStorage.getItem(EKEY), settings:localStorage.getItem(SKEY)})); return true; }
+  try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at:nowISO(), habit:localStorage.getItem(KEY), ep:localStorage.getItem(EKEY), hl:localStorage.getItem(HKEY), settings:localStorage.getItem(SKEY)})); return true; }
   catch(e){ return false; }
 }
-function reloadAll(){ state=load(); mood=loadMood(); settings=loadSettings(); }
+function reloadAll(){ state=load(); mood=loadMood(); health=loadHealth(); settings=loadSettings(); }
 function runRestore(){
   const c=sheetCtx, p=c.p;
   if(c.mode==='full'){
-    if(!c.parts.habit && !c.parts.mood && !c.parts.settings){ toast('복원할 부분을 골라 주세요'); return; }
+    if(!c.parts.habit && !c.parts.mood && !c.parts.health && !c.parts.settings){ toast('복원할 부분을 골라 주세요'); return; }
     if(!c.armed){ c.armed=true; renderRestoreSheet(); toast('한 번 더 누르면 바꿔요'); return; }
   }
   const ns=JSON.parse(JSON.stringify(state)), nm=JSON.parse(JSON.stringify(mood));
-  const rep={habitsAdded:0, checksAdded:0, moodAdded:0, moodKept:0, emoAdded:0, areaAdded:0};
+  const rep={habitsAdded:0, checksAdded:0, moodAdded:0, moodKept:0, emoAdded:0, areaAdded:0, hAdded:0, hKept:0};
   const writes={};
   if(c.mode==='merge'){
     if(p.habit){
@@ -1813,9 +2179,16 @@ function runRestore(){
       }
       if(rep.emoAdded||rep.areaAdded||rep.moodAdded) writes[EKEY]=JSON.stringify(nm);
     }
+    if(p.health){
+      const hp=healthPlan(health.records, p.health.records), nh=JSON.parse(JSON.stringify(health));
+      nh.records.push(...hp.add); nh.etcNames=[...new Set([...nh.etcNames, ...p.health.etcNames])].slice(0,20);
+      rep.hAdded=hp.add.length; rep.hKept=hp.conflict;
+      if(hp.add.length) writes[HKEY]=JSON.stringify(nh);
+    }
   }else{
     if(c.parts.habit && p.habit){ const keep=state.lastBackup; Object.assign(ns,p.habit); ns.lastBackup=p.habit.lastBackup||keep; writes[KEY]=JSON.stringify(ns); }
     if(c.parts.mood && p.mood) writes[EKEY]=JSON.stringify(p.mood);
+    if(c.parts.health && p.health) writes[HKEY]=JSON.stringify(p.health);
     if(c.parts.settings && p.settings){ const s=cleanSettings(p.settings, {...settings}); s.lastFullBackup=settings.lastFullBackup; writes[SKEY]=JSON.stringify(s); }
   }
   if(!Object.keys(writes).length){ toast('바뀌는 내용이 없어요'); return; }
@@ -1827,15 +2200,16 @@ function runRestore(){
     return;
   }
   reloadAll();
-  const t=parse(todayStr()); view={y:t.y,m:t.m}; mview={y:t.y,m:t.m};
+  const t=parse(todayStr()); view={y:t.y,m:t.m}; mview={y:t.y,m:t.m}; hview={y:t.y,m:t.m};
   render();
   const lines = c.mode==='merge'
     ? [p.habit?`습관 ${rep.habitsAdded}개, 칠한 칸 ${rep.checksAdded}개를 더했어요`:null,
        p.mood?`감정 기록 ${rep.moodAdded}건을 더했어요${rep.moodKept?` (내용이 다른 ${rep.moodKept}건은 지금 것을 지켰어요)`:''}`:null,
-       (rep.emoAdded||rep.areaAdded)?`감정 항목 ${rep.emoAdded}개, 생활 영역 ${rep.areaAdded}개를 더했어요`:null]
-    : [writes[KEY]?'습관 기록장을 백업 내용으로 바꿨어요':null, writes[EKEY]?'감정 기록장을 백업 내용으로 바꿨어요':null, writes[SKEY]?'설정을 백업 내용으로 바꿨어요':null];
+       (rep.emoAdded||rep.areaAdded)?`감정 항목 ${rep.emoAdded}개, 생활 영역 ${rep.areaAdded}개를 더했어요`:null,
+       p.health?`건강 기록 ${rep.hAdded}건을 더했어요${rep.hKept?` (${rep.hKept}건은 지금 것을 지켰어요)`:''}`:null]
+    : [writes[KEY]?'습관 기록장을 백업 내용으로 바꿨어요':null, writes[EKEY]?'감정 기록장을 백업 내용으로 바꿨어요':null, writes[HKEY]?'건강 기록장을 백업 내용으로 바꿨어요':null, writes[SKEY]?'설정을 백업 내용으로 바꿨어요':null];
   openSheet(`<h3>${c.mode==='merge'?'합쳤어요':'복원했어요'}</h3><ul class="plan">${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul>
-    <div class="kv"><span>지금 기록</span><b>습관 ${state.habits.length}개 · 칠한 칸 ${countChecks(state)}개<br>감정 기록 ${mood.episodes.length}건</b></div>
+    <div class="kv"><span>지금 기록</span><b>습관 ${state.habits.length}개 · 칠한 칸 ${countChecks(state)}개<br>감정 기록 ${mood.episodes.length}건 · 건강 기록 ${health.records.length}건</b></div>
     ${snapped?`<div class="note">마음에 들지 않으면 메뉴 → '마지막 복원 전으로 되돌리기'를 누르세요.</div>`:''}
     <div class="acts"><button class="b pri" id="sClose">확인</button></div>`,{type:'rdone'});
 }
@@ -1853,9 +2227,11 @@ function undoRestore(){
   const writes={};
   if(typeof s.habit==='string') writes[KEY]=s.habit;
   if(typeof s.ep==='string') writes[EKEY]=s.ep;
+  if(typeof s.hl==='string') writes[HKEY]=s.hl;
   if(typeof s.settings==='string') writes[SKEY]=s.settings;
   const ok=writeAll(writes);
   if(ok && 'ep' in s && s.ep===null){ try{ localStorage.removeItem(EKEY); }catch(e){} }
+  if(ok && 'hl' in s && s.hl===null){ try{ localStorage.removeItem(HKEY); }catch(e){} }
   reloadAll(); render(); closeSheet();
   toast(ok?'복원 전 상태로 되돌렸어요':'되돌리지 못했어요. 지금 기록은 그대로예요');
 }
@@ -1940,11 +2316,32 @@ function csvDays(c){
   }
   return {rows, r};
 }
+function healthNatural(){ return [firstHealthDate()]; }
+function csvHealthDays(c){
+  const r=exportRange(c, healthNatural()); if(!r) return null;
+  const rows=[['날짜','요일','수면장애','두통','두통강도(1-3)','Bio rythme','알러지','알러지증상','기타(건수)','기타이름']];
+  for(const ds of datesBetween(r[0],r[1])){
+    const hr=hRec1('head',ds), al=hRec1('allergy',ds), et=hRecsOn('etc',ds), on=k=>habitOfKind(k)?(hOn(k,ds)?1:''):'';
+    rows.push([ds, wdOf(ds), hRec1('sleep',ds)?1:'', on('head'), hOn('head',ds)&&hr&&hr.level?hr.level:'', on('bio'), al?1:'', al?al.symptoms.map(s=>ALG_N[s]).join('; '):'', et.length||'', et.map(x=>x.name).join('; ')]);
+  }
+  return {rows, r, note:'1 = 기록 있음, 빈칸 = 기록 없음'};
+}
+function csvHealthRecs(c){
+  const r=exportRange(c, healthNatural()); if(!r) return null;
+  const head=['기록ID','항목','날짜','요일','시각','두통강도(1-3)','알러지증상','기타이름','입력시각','수정시각']; if(c.memo) head.push('메모');
+  const rows=[head];
+  const hd=hDays('head',r[0],r[1]);
+  const recs=health.records.filter(x=>x.date>=r[0]&&x.date<=r[1] && (x.kind!=='head' || (hd&&hd.has(x.date)))).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+  for(const x of recs) rows.push([x.id, HK[x.kind].name, x.date, wdOf(x.date), x.time||'', x.level||'', (x.symptoms||[]).map(s=>ALG_N[s]).join('; '), x.name||'', x.createdAt||'', x.updatedAt||'', ...(c.memo?[x.memo]:[])]);
+  return {rows, r};
+}
 const CSV_KINDS = {
   habit:   {fn:csvHabit, name:'습관기록',        title:'습관 기록장 (날짜별)',         sub:'모든 습관 · Headache · Bio rythme 포함', memo:false},
   eps:     {fn:csvEps,   name:'감정-기록별',     title:'감정 기록 하나하나',           sub:'시각 · 감정과 세기 · 영역 · 몸 상태', memo:true},
   links:   {fn:csvLinks, name:'감정-기록별연결', title:'기록별 감정·영역 연결표',      sub:'기록ID로 묶인 감정과 영역 (긴 형식)', memo:false},
-  days:    {fn:csvDays,  name:'감정-두통-날짜별', title:'날짜별 감정 + 두통',          sub:'그날 감정군·감정별 가장 강한 세기 · 두통', memo:false}
+  days:    {fn:csvDays,  name:'감정-두통-날짜별', title:'날짜별 감정 + 두통',          sub:'그날 감정군·감정별 가장 강한 세기 · 두통', memo:false},
+  hdays:   {fn:csvHealthDays, name:'건강-날짜별', title:'건강 기록장 (날짜별)',      sub:'수면장애 · 두통과 강도 · Bio rythme · 알러지 · 기타', memo:false},
+  hrecs:   {fn:csvHealthRecs, name:'건강-기록별', title:'건강 기록 하나하나',        sub:'두통 상세 · 수면장애 · 알러지 · 기타', memo:true}
 };
 function rangeControls(c){
   return `<div class="fld">기간</div><div class="seg"><button data-xrange="all" class="${c.range==='all'?'on':''}">전체 기간</button><button data-xrange="pick" class="${c.range==='pick'?'on':''}">기간 정하기</button></div>
@@ -1958,7 +2355,7 @@ function csvSheet(){
     ${rangeControls(c)}
     <div class="fld">파일 고르기 <small>누르면 바로 내려받아요</small></div>
     ${Object.entries(CSV_KINDS).map(([k,v])=>`<button class="mi slim" data-csv="${k}"><span>${v.title}<small>${v.sub}</small></span><span class="chev">⤓</span></button>`).join('')}
-    <div class="note">빈칸은 '기록 없음'이에요. 날짜별 파일의 0은 '그날 감정 기록은 있지만 그 감정(군)은 고르지 않음'이에요. 세기 1(약함)~3(강함), 몸 상태 1(나쁨)~3(좋음). 메모는 '감정 기록 하나하나' 파일에만 넣을 수 있어요.</div>
+    <div class="note">빈칸은 '기록 없음'이에요. 날짜별 파일의 0은 '그날 감정 기록은 있지만 그 감정(군)은 고르지 않음'이에요. 세기 1(약함)~3(강함), 몸 상태 1(나쁨)~3(좋음). 메모는 '감정 기록 하나하나'와 '건강 기록 하나하나' 파일에만 넣을 수 있어요.</div>
     <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b" id="sClose">닫기</button></div>`;
   if(sheetCtx===c){ const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st; } else openSheet(html,c);
 }
@@ -2056,6 +2453,15 @@ document.addEventListener('click', e=>{
   if(ds.set==='epbody' && sheetCtx && sheetCtx.type==='ep'){ const v=+ds.v; sheetCtx.draft.body = sheetCtx.draft.body===v ? null : v; sheetCtx.dirty=true; return renderEpSheet(); }
   if(ds.words && sheetCtx && sheetCtx.type==='ep'){ const w=sheetCtx.words; w.has(ds.words)?w.delete(ds.words):w.add(ds.words); return renderEpSheet(); }
   if(ds.word!==undefined) return addWord(ds.word);
+  // 건강 기록장
+  if(ds.hanaDays){ hana.days=+ds.hanaDays; return renderHealthAna(); }
+  if(ds.hanaOpen){ hana.open.has(ds.hanaOpen)?hana.open.delete(ds.hanaOpen):hana.open.add(ds.hanaOpen); el.parentElement.classList.toggle('open'); return; }
+  if(ds.set==='hlevel' && sheetCtx && sheetCtx.type==='hrec'){ hSyncDraft(); const v=+ds.v; sheetCtx.draft.level = sheetCtx.draft.level===v ? null : v; return renderHSheet(); }
+  if(ds.halg && sheetCtx && sheetCtx.type==='hrec'){ hSyncDraft(); const S=sheetCtx.draft.symptoms; S.has(ds.halg)?S.delete(ds.halg):S.add(ds.halg); return renderHSheet(); }
+  if(ds.hname!==undefined && sheetCtx && sheetCtx.type==='hrec'){ hSyncDraft(); sheetCtx.draft.name=ds.hname; return renderHSheet(); }
+  if(ds.hetc) return openHSheet('etc', sheetCtx.date, ds.hetc);
+  if(ds.hetcadd) return openHSheet('etc', ds.hetcadd);
+  if(ds.hhl){ const [k,v]=ds.hhl.split('|'); if(k==='head') settings.headache=v; else settings.bio=v; saveSettings(); render(); return healthLinkSheet(); }
   if(ds.mst){ moOpen.has(ds.mst)?moOpen.delete(ds.mst):moOpen.add(ds.mst); el.parentElement.classList.toggle('open'); return; }
   if(ds.anaOpen){ ana.open.has(ds.anaOpen)?ana.open.delete(ds.anaOpen):ana.open.add(ds.anaOpen); el.parentElement.classList.toggle('open'); return; }
   if(ds.anaDays){ ana.days=+ds.anaDays; return renderAna(); }
@@ -2089,6 +2495,11 @@ document.addEventListener('click', e=>{
     case 'wordmgr': return wordSheet();
     case 'wsave': return saveWords();
     case 'hlink': return headLinkSheet();
+    case 'hhlink': return healthLinkSheet();
+    case 'hmove': settings.moveHealth=!settings.moveHealth; saveSettings(); render(); return healthLinkSheet();
+    case 'hsave': return saveHRec();
+    case 'hdel': return delHRec();
+    case 'hcancel': { const c=sheetCtx; return c && c.kind==='etc' && hRecsOn('etc',c.date).length ? etcDay(c.date) : closeSheet(); }
     case 'legacy': return legacySheet();
     case 'legacygo': return legacyDelete();
     case 'tsound': settings.sound=!settings.sound; saveSettings(); if(settings.sound) flipSound(); return menuSheet();
@@ -2109,6 +2520,9 @@ document.addEventListener('click', e=>{
     case 'moPrev': { const mk=mkey(mview.y,mview.m)-1; mview={y:Math.floor(mk/12),m:mk%12+1}; return renderMood(); }
     case 'moNext': { const mk=mkey(mview.y,mview.m)+1; mview={y:Math.floor(mk/12),m:mk%12+1}; return renderMood(); }
     case 'moToday': { const t=parse(todayStr()); mview={y:t.y,m:t.m}; return renderMood(); }
+    case 'hePrev': { const mk=mkey(hview.y,hview.m)-1; hview={y:Math.floor(mk/12),m:mk%12+1}; return renderHealth(); }
+    case 'heNext': { const mk=mkey(hview.y,hview.m)+1; hview={y:Math.floor(mk/12),m:mk%12+1}; return renderHealth(); }
+    case 'heToday': { const t=parse(todayStr()); hview={y:t.y,m:t.m}; return renderHealth(); }
   }
 });
 document.addEventListener('input', e=>{
@@ -2118,10 +2532,12 @@ document.addEventListener('input', e=>{
     if(id==='epTime'){ c.draft.time=e.target.value; c.dirty=true; }
     if(id==='epDate'){ c.draft.date=e.target.value; c.dirty=true; const h=$('epHint'); if(h) h.innerHTML=RX_D.test(c.draft.date)?healthHint(c.draft.date):''; }
   }
+  if(c.type==='hrec' && /^h(Memo|Time|Name)$/.test(id)) hSyncDraft();
   if(c.type==='csv'||c.type==='ai'){ if(id==='xFrom') c.from=e.target.value; if(id==='xTo') c.to=e.target.value; if(c.type==='ai' && (id==='xFrom'||id==='xTo')) clearTimeout(c.t), c.t=setTimeout(aiSheet,400); }
 });
 window.addEventListener('storage', e=>{
   if(e.key===EKEY){ mood=loadMood(); renderMood(); }
+  if(e.key===HKEY){ health=loadHealth(); renderHealth(); }
   if(e.key===SKEY){ settings=loadSettings(); }
 });
 
@@ -2129,6 +2545,7 @@ window.addEventListener('storage', e=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest('button'); if(!el) return;
   if(el.closest('#pgMood')) return; // 감정 기록장의 버튼은 아래 감정 기록장 코드가 처리
+  if(el.closest('#pgHealth')){ if(el.classList.contains('c') && el.dataset.hk) return hTap(el); return; }
   if(el.classList.contains('c')) return toggle(el);
   if(el.dataset.edit){ const h=state.habits.find(x=>x.id===el.dataset.edit); return h&&habitForm(h); }
   if(el.dataset.stat){ const id=el.dataset.stat; openStats.has(id)?openStats.delete(id):openStats.add(id); el.classList.toggle('open'); return; }
@@ -2161,9 +2578,9 @@ if(window.visualViewport){
 }
 
 // 자정이 지나면 오늘 표시를 새로 그림
-function checkDay(){ const t=todayStr(); if(t!==lastToday){ const old=parse(lastToday); lastToday=t; const n=parse(t); if(mkey(view.y,view.m)===mkey(old.y,old.m)){ view={y:n.y,m:n.m}; } if(mkey(mview.y,mview.m)===mkey(old.y,old.m)){ mview={y:n.y,m:n.m}; } render(); } }
+function checkDay(){ const t=todayStr(); if(t!==lastToday){ const old=parse(lastToday); lastToday=t; const n=parse(t); if(mkey(view.y,view.m)===mkey(old.y,old.m)){ view={y:n.y,m:n.m}; } if(mkey(mview.y,mview.m)===mkey(old.y,old.m)){ mview={y:n.y,m:n.m}; } if(mkey(hview.y,hview.m)===mkey(old.y,old.m)){ hview={y:n.y,m:n.m}; } render(); } }
 setInterval(checkDay,30000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ const s=load(), m=loadMood(); settings=loadSettings(); if(JSON.stringify(s)!==JSON.stringify(state) || JSON.stringify(m)!==JSON.stringify(mood)){ state=s; mood=m; render(); } checkDay(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ const s=load(), m=loadMood(), hl=loadHealth(); settings=loadSettings(); if(JSON.stringify(s)!==JSON.stringify(state) || JSON.stringify(m)!==JSON.stringify(mood) || JSON.stringify(hl)!==JSON.stringify(health)){ state=s; mood=m; health=hl; render(); } checkDay(); } });
 // 다른 탭/창에서 바뀌면 반영
 window.addEventListener('storage',e=>{ if(e.key===KEY){ state=load(); render(); } });
 
