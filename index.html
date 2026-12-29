@@ -253,6 +253,13 @@
   .strip{display:flex;height:18px;position:relative;border-radius:2px}
   .strip i{flex:1 1 0;min-width:0;opacity:.92}
   .strip i.na{background:repeating-linear-gradient(135deg,transparent 0 2px,rgba(92,80,56,.16) 2px 3px)}
+  .strip i.ic{background:none;opacity:1;display:flex;align-items:center;justify-content:center;overflow:visible}
+  .strip i.ic svg{width:100%;height:100%;max-width:15px;overflow:visible}
+  details.help{margin:2px 0 6px}
+  details.help>summary{list-style:none;display:inline-block;font-size:14px;color:var(--ink-soft);opacity:.75;padding:4px 2px;cursor:pointer}
+  details.help>summary::-webkit-details-marker{display:none}
+  details.help[open]>summary{opacity:1}
+  details.help>.note{margin-top:0}
   .strip i.zero{background:linear-gradient(transparent 45%,rgba(92,80,56,.16) 45% 55%,transparent 55%)}
   .hlines{position:absolute;top:0;bottom:16px;left:46px;right:0;pointer-events:none}
   .hlines b{position:absolute;top:0;bottom:0;min-width:1px;background:rgba(214,120,110,.16);border-left:1px solid rgba(190,90,80,.35)}
@@ -496,7 +503,6 @@
   <section>
     <div class="sec-title"><h2>약 · 병원</h2><span>이력과 통계</span></div>
     <div class="he-soon" id="heMed"></div>
-    <div class="note">약과 병원은 증상 칸을 눌러 여는 기록 창 안에서 그 증상과 함께 적어요. 이 자리는 이력과 통계를 보는 곳이에요.</div>
   </section>
   <section>
     <div class="sec-title"><h2>흐름 살펴보기</h2><span>기간별 기록 일수 · 날짜별 흐름</span></div>
@@ -889,7 +895,7 @@ const SKEY = 'vintageHabitLedger.settings.v1';
 const PRE_KEY = 'vintageHabitLedger.v1.before-mood-update';   // 업데이트 직전 습관 기록 사본(한 번만 만들고 덮어쓰지 않음)
 const SNAP_KEY = 'vintageHabitLedger.snapshot.before-restore'; // 마지막 복원 직전 상태
 const FULL_FORMAT = 'habit-ledger-full-backup', FULL_VER = 5;   // 4: 감정 기록을 에피소드 방식(moodLedger)으로 · 5: 건강 기록장(healthLedger) 추가
-const AI_FORMAT = 'mood-ledger-analysis', AI_VER = 3;
+const AI_FORMAT = 'mood-ledger-analysis', AI_VER = 4;   // 4: 건강 기록장(증상·약·병원) 포함
 const TZ = 'Asia/Seoul';
 
 const BODY_COL = ['#B8AD9C','#D9D5CB','#B4D49E'], L3 = ['나쁨','보통','좋음'];
@@ -934,6 +940,10 @@ const nowHM = () => fmtHM.format(new Date());
 const nowISO = () => new Date(Date.now()+9*3600000).toISOString().slice(0,19)+'+09:00';
 const stamp = () => { const t=nowISO(); return t.slice(0,10).replace(/-/g,'')+'-'+t.slice(11,16).replace(':',''); };
 const wdOf = ds => { const p=parse(ds); return WD[wday(p.y,p.m,p.d)]; };
+// 접어 두는 설명 (열어 둔 것은 다시 그려도 열린 채로)
+const helpOpen = new Set();
+function help(key, html){ return `<details class="help" data-help="${key}"${helpOpen.has(key)?' open':''}><summary>ⓘ 읽는 법</summary><div class="note">${html}</div></details>`; }
+document.addEventListener('toggle', e=>{ const d=e.target; if(d && d.dataset && d.dataset.help) d.open ? helpOpen.add(d.dataset.help) : helpOpen.delete(d.dataset.help); }, true);
 const RX_D = /^\d{4}-\d\d-\d\d$/, RX_T = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ival = (v,a,b) => Number.isInteger(v) && v>=a && v<=b ? v : null;
 const newId = p => p + Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36);
@@ -1281,7 +1291,7 @@ function renderMood(){
     <div class="wk wh">${WD.split('').map((x,i)=>`<span class="${i===0?'sun':i===6?'sat':''}">${x}</span>`).join('')}</div>
     <div class="wk w${weeks}">${cells}</div>
     ${groupLegend()}
-    <div class="note">칸 안 윗줄은 긍정, 아랫줄은 부정 감정군이에요. 스티커 색은 그날 그 감정군에서 가장 강했던 세기예요(연함 약함 · 진함 강함). 빈칸은 기록이 없다는 뜻일 뿐이에요.</div></div>`;
+    ${help('mo-month',`칸 안 윗줄은 긍정, 아랫줄은 부정 감정군이에요. 스티커 색은 그날 그 감정군에서 가장 강했던 세기예요(연함 약함 · 진함 강함). 빈칸은 기록이 없다는 뜻일 뿐이에요.`)}</div>`;
   html += recentCard(EM);
   $('moTracker').innerHTML=html;
   renderMoodStats(idx);
@@ -1342,14 +1352,14 @@ function renderMoodStats(){
     <table class="tbl"><thead><tr><th>감정군</th><th>횟수</th><th>일수</th><th>강하게</th></tr></thead><tbody>
     <tr class="sub"><td colspan="4">긍정</td></tr>${GROUPS.filter(g=>g.pos).map(gRow).join('')}
     <tr class="sub"><td colspan="4">부정</td></tr>${GROUPS.filter(g=>!g.pos).map(gRow).join('')}</tbody></table>
-    <div class="note">횟수는 그 감정군의 감정을 고른 기록 수, 일수는 그런 기록이 있던 날 수예요. 같은 날 여러 번 적으면 횟수는 늘고 일수는 하루로 세요. '강하게'는 그 감정군 감정을 '강함'으로 고른 기록 수예요.</div>`;
+    ${help('mo-st1',`횟수는 그 감정군의 감정을 고른 기록 수, 일수는 그런 기록이 있던 날 수예요. 같은 날 여러 번 적으면 횟수는 늘고 일수는 하루로 세요. '강하게'는 그 감정군 감정을 '강함'으로 고른 기록 수예요.`)}`;
   // 2) 감정별
   const eids=Object.keys(T.emo).sort((x,z)=>T.emo[z].n-T.emo[x].n || T.emo[z].days.size-T.emo[x].days.size || (EM.get(x)?.name||x).localeCompare(EM.get(z)?.name||z));
   let body2 = eids.length ? `<table class="tbl"><thead><tr><th>감정</th><th>횟수</th><th>일수</th><th>평균 세기</th><th>강하게</th></tr></thead><tbody>`+
     eids.map(k=>{ const e=EM.get(k), o=T.emo[k], g=grpOf(e?e.group:'calm');
       return `<tr><td>${sdot(g.c[1])}${esc(e?e.name:k)}</td><td>${o.n}건</td><td>${o.days.size}일</td><td>${(Math.round(o.sum/o.n*10)/10).toFixed(1)}</td><td>${o.strong||'–'}${o.strong?'건':''}</td></tr>`; }).join('')+
     `</tbody></table>` : `<div class="nost">이달에 기록한 감정이 없어요.</div>`;
-  body2 += `<div class="note">평균 세기는 그 감정을 고른 기록들의 세기 평균이에요(약함 1 · 보통 2 · 강함 3). 기록하지 않은 감정은 '없었던 감정'이 아니에요.</div>`;
+  body2 += `${help('mo-st2',`평균 세기는 그 감정을 고른 기록들의 세기 평균이에요(약함 1 · 보통 2 · 강함 3). 기록하지 않은 감정은 '없었던 감정'이 아니에요.`)}`;
   // 3) 생활 영역별
   const aids=Object.keys(T.area).sort((x,z)=>T.area[z].n-T.area[x].n);
   let body3 = aids.length ? `<table class="tbl"><thead><tr><th>영역</th><th>횟수</th><th>일수</th><th>강한 감정과</th><th>함께 고른 감정</th></tr></thead><tbody>`+
@@ -1357,10 +1367,10 @@ function renderMoodStats(){
       const top=Object.keys(o.co).sort((p,q)=>o.co[q]-o.co[p]).slice(0,3).map(p=>`${esc(EM.get(p)?.name||p)} ${o.co[p]}`).join(', ');
       return `<tr><td>${esc(x?x.name:k)}</td><td>${o.n}건</td><td>${o.days.size}일</td><td>${o.strong||'–'}${o.strong?'건':''}</td><td class="tl">${top||'–'}</td></tr>`; }).join('')+
     `</tbody></table>` : `<div class="nost">이달에 고른 생활 영역이 없어요.</div>`;
-  body3 += `<div class="note">같은 기록 안에서 함께 고른 감정만 셌어요. 같은 날이라도 다른 기록에 적은 감정과 영역은 묶지 않아요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요.</div>`;
+  body3 += `${help('mo-st3',`같은 기록 안에서 함께 고른 감정만 셌어요. 같은 날이라도 다른 기록에 적은 감정과 영역은 묶지 않아요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요.`)}`;
   // 4) 그때의 몸 상태
   const body4 = distRow('기록할 때의 몸 상태', T.body, BODY_COL, L3, T.noBody?` · 적지 않음 ${T.noBody}건`:'') +
-    `<div class="note">감정을 기록할 때 함께 고른 몸 상태예요. 하루 전체의 컨디션이 아니에요.</div>`;
+    `${help('mo-st4',`감정을 기록할 때 함께 고른 몸 상태예요. 하루 전체의 컨디션이 아니에요.`)}`;
   $('moStats').innerHTML = mcard('groups','감정군별', `${Object.keys(T.grp).length}가지`, body1) + mcard('emos','감정별', `${eids.length}가지`, body2) +
     mcard('areas','생활 영역별', `${aids.length}곳`, body3) + mcard('body','몸 상태', '', body4);
 }
@@ -1375,7 +1385,7 @@ function anaRange(){
 const hex2rgba = (h,a) => { const n=parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
 function axisHTML(dates){
   const N=dates.length; let s='';
-  dates.forEach((ds,i)=>{ const p=parse(ds); if(i===0 || p.d===1) s+=`<span style="left:${(i/N*100).toFixed(2)}%">${i===0?`${p.m}/${p.d}`:`${p.m}월`}</span>`; });
+  dates.forEach((ds,i)=>{ const p=parse(ds); if(i===0 || (p.d===1 && i>=N*0.08)) s+=`<span style="left:${(i/N*100).toFixed(2)}%">${i===0?`${p.m}/${p.d}`:`${p.m}월`}</span>`; });
   return `<div class="tl"></div><div class="axis">${s}</div>`;
 }
 function hLines(dates, hd){
@@ -1385,7 +1395,7 @@ function hLines(dates, hd){
   return `<div class="hlines">${s}</div>`;
 }
 function stripRow(label, dates, fn){
-  return `<div class="tl">${label}</div><div class="strip">${dates.map(ds=>{ const r=fn(ds); return r.c?`<i style="background:${r.c}"></i>`:`<i class="${r.k||'na'}"></i>`; }).join('')}</div>`;
+  return `<div class="tl">${label}</div><div class="strip">${dates.map(ds=>{ const r=fn(ds); return r.svg?`<i class="ic">${r.svg}</i>`:r.c?`<i style="background:${r.c}"></i>`:`<i class="${r.k||'na'}"></i>`; }).join('')}</div>`;
 }
 function renderAna(idx){
   const box=$('moAna'); if(!box) return;
@@ -1398,7 +1408,7 @@ function renderAna(idx){
   let warnTxt = '';
   if(r.short) warnTxt += `감정 기록은 ${r.start.replace(/-/g,'.')}부터 있어서 ${r.dates.length}일만 보여요. `;
   if(recDays<14) warnTxt += `기록한 날이 ${recDays}일뿐이라 반복되는 흐름을 보기에는 아직 일러요.`;
-  const info = `<div class="note">${warnTxt?`<b>${warnTxt}</b><br>`:''}빗금은 감정 기록이 없는 날, 가운데 선은 기록은 있지만 그 감정(군)은 고르지 않은 날이에요. ${hh?`분홍 세로 띠는 습관 기록장의 '${esc(hh.name)}'을 칠한 날이에요. 칠하지 않은 날은 '두통 기록 없음'일 뿐, 두통이 없던 날로 단정하지 않아요.`:`두통 습관이 연결되지 않았어요. 메뉴 → 두통 기록 연결에서 고를 수 있어요.`}</div>`;
+  const info = (warnTxt?`<div class="note"><b>${warnTxt}</b></div>`:'')+help('mo-trend',`빗금은 감정 기록이 없는 날, 가운데 선은 기록은 있지만 그 감정(군)은 고르지 않은 날이에요. ${hh?`분홍 세로 띠는 습관 기록장의 '${esc(hh.name)}'을 칠한 날이에요. 칠하지 않은 날은 '두통 기록 없음'일 뿐, 두통이 없던 날로 단정하지 않아요.`:`두통 습관이 연결되지 않았어요. 메뉴 → 두통 기록 연결에서 고를 수 있어요.`}`);
   const G = ds => { const L=idx.get(ds); return L ? dayGroups(L,EM) : null; };
   const head = hd ? stripRow('두통', r.dates, ds=>hd.has(ds)?{c:HEAD_COL}:{k:'zero'}) : '';
   // 1) 감정군별 날짜 흐름
@@ -1413,11 +1423,11 @@ function renderAna(idx){
   if(!ana.emos.length && used.length) ana.emos=[used[0]];
   const pick = used.length ? `<div class="chips small" data-noswipe>${used.map(k=>{ const e=EM.get(k), g=grpOf(e?e.group:'calm'), on=ana.emos.includes(k);
       return `<button class="chip${on?' on':''}" data-ana-emo="${k}">${on?sdot(g.c[1]):''}<span>${esc(e?e.name:k)}</span><em>${freq[k]}</em></button>`; }).join('')}</div>
-      <div class="note">최대 3개까지 골라 함께 볼 수 있어요. 숫자는 기간 안에 그 감정을 고른 날 수예요.</div>` : '';
+      ${help('mo-emo',`최대 3개까지 골라 함께 볼 수 있어요. 숫자는 기간 안에 그 감정을 고른 날 수예요.`)}` : '';
   let etrend = used.length ? `<div class="trend" data-noswipe>`+ana.emos.map(k=>{ const e=EM.get(k), g=grpOf(e?e.group:'calm');
       return stripRow(esc(e?e.name:k), r.dates, ds=>{ const L=idx.get(ds); if(!L) return {}; const v=dayEmo(L)[k]||0; return v?{c:g.c[v-1]}:{k:'zero'}; }); }).join('')+
       head+axisHTML(r.dates)+hLines(r.dates,hd)+`</div>
-      <div class="note">하루에 여러 번 적었으면 그날 가장 강한 세기로 칠해요.</div>` : `<div class="nost">이 기간에 고른 감정이 없어요.</div>`;
+      ${help('mo-emo2',`하루에 여러 번 적었으면 그날 가장 강한 세기로 칠해요.`)}` : `<div class="nost">이 기간에 고른 감정이 없어요.</div>`;
   const hm = heatmapHTML(r);
   box.innerHTML = seg + info +
     acard('trend','감정군별 흐름','날짜마다 · 두통과 함께', trend) +
@@ -1460,7 +1470,7 @@ function heatmapHTML(r){
     }
   }
   g+='</div>';
-  return segs+g+`<div class="note">한 기록 안에서 감정과 영역을 함께 고른 경우만 셌어요. 숫자는 그런 기록의 수(또는 그 기록들의 평균 세기)예요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요. 칸을 누르면 자세히 보여요. 영역 이름: ${cols.map(a=>`${esc(a.short||'')}=${esc(a.name)}`).join(', ')}</div>`;
+  return segs+g+`${help('mo-hm',`한 기록 안에서 감정과 영역을 함께 고른 경우만 셌어요. 숫자는 그런 기록의 수(또는 그 기록들의 평균 세기)예요. 함께 적혔다는 뜻일 뿐, 그 영역이 원인이라는 뜻은 아니에요. 칸을 누르면 자세히 보여요. 영역 이름: ${cols.map(a=>`${esc(a.short||'')}=${esc(a.name)}`).join(', ')}`)}`;
 }
 
 /* ======================================================================
@@ -1481,7 +1491,6 @@ function daySheet(ds){
     ${healthHint(ds)}
     ${L.map(e=>`<button class="ep-l" data-ep="${esc(e.id)}"><b>${e.time||'시각 없음'}</b><div class="bd"><div class="em">${emoList(e,EM)}</div>${epSub(e,AM,40)?`<small>${epSub(e,AM,40)}</small>`:''}</div><span class="chev">›</span></button>`).join('')}
     <button class="addcard small" data-epadd="${ds}">＋ 이 날 감정 기록 추가</button>
-    <div class="note">기록을 누르면 고치거나 지울 수 있어요.</div>
     <div class="acts"><button class="b pri" id="sClose">닫기</button></div>`,{type:'day', date:ds});
 }
 function openEp(id, date){
@@ -1656,7 +1665,7 @@ function menuSheet(){
     <button class="mi" data-act="backup"><span class="ic">⤓</span><span>전체 백업하기<small>모든 기록과 설정을 .json 파일 하나로 · 복원할 때 써요</small></span></button>
     <button class="mi" data-act="restore"><span class="ic">⤒</span><span>백업에서 복원하기<small>백업 파일 내용을 확인한 뒤 합치거나 되살려요</small></span></button>
     <button class="mi" data-act="csv"><span class="ic">▤</span><span>엑셀 분석용 내보내기<small>.csv 파일 · 엑셀에서 보고 분석하는 용도</small></span></button>
-    <button class="mi" data-act="ai"><span class="ic">✦</span><span>AI 심층 분석용 내보내기<small>.json 파일 · 직접 올려 분석받는 용도 (자동 전송 없음)</small></span></button>
+    <button class="mi" data-act="ai"><span class="ic">✦</span><span>AI 심층 분석용 내보내기<small>.json 파일 · 감정 + 건강 기록을 한 파일로 · 자동 전송 없음</small></span></button>
     ${legacyExists()?`<button class="mi" data-act="legacy"><span class="ic">⌫</span><span>예전 감정 기록 지우기<small>예전 방식(하루 기분·아침·저녁 감정)의 기록 · 새 버전은 쓰지 않아요</small></span></button>`:''}
     ${snap?`<button class="mi" data-act="undoRestore"><span class="ic">↺</span><span>마지막 복원 전으로 되돌리기<small>${fmtDT(snap.at)}에 복원하기 직전 상태</small></span></button>`:''}
     <div class="mgrp">앱</div>
@@ -1805,7 +1814,7 @@ function renderHealth(){
     html+=`<div class="hcard"><div class="hhead"><span class="hname static">${hswatch(color,k)}<span class="nm">${HK[k].name}</span></span><span class="mstat"><b>${cnt}</b>/${n}</span></div>
       <div class="row">${rows[0]}</div><div class="row">${rows[1]}</div></div>`;
   }
-  html+=`<div class="note he-how">빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). ✎는 자세한 내용이나 약·병원 기록이 있는 날, 숫자는 그날 기타 기록 수예요.</div>`;
+  html+=`${help('he-how',`빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). ✎는 자세한 내용이나 약·병원 기록이 있는 날, 숫자는 그날 기타 기록 수예요.`)}`;
   $('heTracker').innerHTML=html;
   renderMedSum();
   renderHealthAna();
@@ -1822,13 +1831,16 @@ function renderHealthAna(){
   const per=[30,90,180].map(N=>{ const a=addDays(end,-(N-1)); return Object.fromEntries(HKINDS.map(k=>[k,hDays(k,a,end)])); });
   let t1=`<table class="tbl"><thead><tr><th>항목</th><th>30일</th><th>90일</th><th>180일</th></tr></thead><tbody>`+
     HKINDS.map(k=>`<tr><td>${hswatch(hkColor(k),k)}${HK[k].name}</td>${per.map(p=>`<td>${p[k]?p[k].size+'일':'–'}</td>`).join('')}</tr>`).join('')+`</tbody></table>
-    <div class="note">기록한 날의 수예요. 기록이 없는 날은 '기록 없음'일 뿐, 증상이 없던 날로 단정하지 않아요.${first>addDays(end,-179)?` 건강 기록은 ${first.replace(/-/g,'.')}부터 있어요.`:''}</div>`;
+    ${help('he-days',`기록한 날의 수예요. 기록이 없는 날은 '기록 없음'일 뿐, 증상이 없던 날로 단정하지 않아요.${first>addDays(end,-179)?` 건강 기록은 ${first.replace(/-/g,'.')}부터 있어요.`:''}`)}`;
   // 2) 날짜별 흐름
   const sets=Object.fromEntries(HKINDS.map(k=>[k,hDays(k,start,end)]));
+  const inRange=x=>x.date>=start && x.date<=end, icon=hana.days<=30;
+  const medDays={pill:new Set(health.doses.filter(inRange).map(d=>d.date)), cross:new Set(health.visits.filter(inRange).map(v=>v.date))};
+  const medRows=[['pill','약'],['cross','병원']].filter(([k])=>medDays[k].size).map(([k,lab])=>stripRow(lab, dates, ds=>medDays[k].has(ds)?(icon?{svg:MED_ICON[k]}:{c:MED_COL[k]}):{k:'zero'})).join('');
   let t2=`<div class="trend" data-noswipe>`+HKINDS.filter(k=>sets[k]).map(k=>stripRow(k==='bio'?'Bio':HK[k].name, dates, ds=>{
       if(k==='head' && sets.head.has(ds)){ const r=hRec1('head',ds); const c=hkColor('head'); return {c: r&&r.level ? shadeHead(r.level) : c}; }
-      return sets[k].has(ds)?{c:hkColor(k)}:{k:'zero'}; })).join('')+axisHTML(dates)+`</div>
-    <div class="note">칠한 칸은 기록이 있는 날이에요. 두통은 강도를 적은 날만 진하기가 달라요(연함 약함 · 진함 강함).</div>`;
+      return sets[k].has(ds)?{c:hkColor(k)}:{k:'zero'}; })).join('')+medRows+axisHTML(dates)+`</div>
+    ${help('he-trend',`칠한 칸은 기록이 있는 날이에요. 두통은 강도를 적은 날만 진하기가 달라요(연함 약함 · 진함 강함). 약 줄의 캡슐은 약을 먹은 날, 병원 줄의 십자가는 병원에 간 날이에요. 90·180일은 칸이 좁아서 노란 칸(약)과 빨간 칸(병원)으로 보여요.`)}`;
   // 3) 두통 강도 · 알러지 증상 · 기타 이름
   const inR=r=>r.date>=start && r.date<=end;
   const hd=sets.head; let lv=[0,0,0], noLv=0;
@@ -1843,6 +1855,12 @@ function renderHealthAna(){
 function acardH(key,title,sub,body){
   return `<div class="mcard${hana.open.has(key)?' open':''}"><button data-hana-open="${key}"><span>${title}</span><small>${sub}</small><span class="chev">▾</span></button><div class="mb">${body}</div></div>`;
 }
+// 날짜별 흐름의 약·병원 표시 (30일은 손그림 아이콘, 90·180일은 칸이 좁아 색 칸)
+const MED_COL = {pill:'#F2CF6E', cross:'#E8837C'};
+const MED_ICON = {
+  pill:`<svg viewBox="0 0 12 20" aria-hidden="true"><g transform="rotate(-20 6 10)"><path d="M3.3 10.1V6.1a2.7 2.8 0 0 1 5.5-.1v4.1z" fill="#F2CF6E"/><path d="M3.3 10.1v3.8a2.7 2.8 0 0 0 5.5.1v-3.9z" fill="#FFFBF1"/><path d="M3.2 6.2a2.8 2.8 0 0 1 5.6-.2v8a2.8 2.9 0 0 1-5.6.1zM3.4 10.1h5.3" fill="none" stroke="#4A4130" stroke-width=".85" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 5.7q.4-1.1 1.5-1.2" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round"/></g></svg>`,
+  cross:`<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M4.5 5.3q1.4-.3 2.9.1l-.1 3.3 3.2-.1q.3 1.4-.1 2.9l-3.1-.1.1 3.3q-1.5.3-2.9-.1l.1-3.2-3.2.1q-.3-1.5.1-2.9l3.1.1z" fill="#E8837C" stroke="#4A4130" stroke-width=".8" stroke-linejoin="round"/><path d="M5.3 6.4v1.6" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".8"/></svg>`
+};
 const shadeHead = lv => ['#EFD3D1','#E0A5A1','#C7726C'][lv-1];
 
 /* ---------- 칸 누르기 ---------- */
@@ -2711,6 +2729,7 @@ function exportRange(c, natural){
 function habitNatural(){ let a=null; for(const h of state.habits){ if(!a||h.start<a) a=h.start; } const r=checkRange(state); if(r[0]&&(!a||r[0]<a)) a=r[0]; return [a]; }
 function moodNatural(){ return [firstMoodDate()]; }
 function combinedNatural(){ const a=firstMoodDate(), hd=headacheDays(); let b=null; if(hd) for(const d of hd) if(!b||d<b) b=d; return [[a,b].filter(Boolean).sort()[0]||null]; }
+function aiNatural(){ const L=[combinedNatural()[0], firstHealthDate(), ...health.doses.map(d=>d.date), ...health.visits.map(v=>v.date)].filter(Boolean).sort(); return [L[0]||null]; }
 function csvHabit(c){
   const r=exportRange(c, habitNatural()); if(!r) return null;
   const hs=state.habits;
@@ -2831,7 +2850,7 @@ function doCSV(k){
    ====================================================================== */
 function aiGuide(hh){
   return {
-    purpose:'개인의 자기 관찰용 감정 기록입니다. 평가나 진단이 아니라 반복 패턴과 연관성을 함께 살펴보기 위한 원본 데이터입니다.',
+    purpose:'개인의 자기 관찰용 감정 기록과 건강 기록입니다. 평가나 진단이 아니라 반복 패턴과 연관성을 함께 살펴보기 위한 원본 데이터입니다.',
     timezone:'모든 날짜와 시각은 한국 표준시(Asia/Seoul, UTC+9) 기준입니다.',
     recordingMethod:'감정 기록(episode)은 사용자가 기록할 가치가 있다고 느낀 감정 경험이 있을 때만 적습니다. 정해진 시간마다 적는 기록이 아닙니다. 하루에 여러 건일 수 있고, 기록이 없는 날은 그 감정을 경험하지 않았다는 뜻이 아닙니다.',
     time:'episode.date·time은 사용자가 적은 감정 발생 날짜·시각입니다(time은 비어 있을 수 있음). createdAt·updatedAt은 앱에 입력·수정한 시각으로, 발생 시각과 다를 수 있습니다.',
@@ -2845,28 +2864,63 @@ function aiGuide(hh){
     coOccurrence:'같은 기록(episode) 안에 함께 적힌 감정과 영역만 서로 연관된 것으로 보세요. 같은 날의 다른 기록끼리는 묶지 마세요. 한 기록에 감정과 영역이 여럿이면 어느 감정이 어느 영역과 관련 있는지는 알 수 없습니다.',
     headache: hh ? `days[].headache는 습관 기록장의 '${hh.name}' 습관에서 읽은 값입니다. true=두통을 칠한 날, null=칠한 기록이 없는 날입니다. 이 앱은 두통이 없던 날을 따로 기록하지 않으므로 null을 '두통 없음'으로 단정하지 마세요. 습관 시작일(${hh.start}) 이전은 두통 기록 기간이 아닙니다. 두통에는 시각이 없어서 감정과의 시간 선후는 알 수 없습니다.` : '두통 습관이 연결되어 있지 않아 두통 정보가 없습니다.',
     aggregation:'days[].dayGroupMax·dayEmotionMax는 그날 모든 기록 중 감정군별·감정별 가장 강한 세기입니다. 횟수(기록 수)와 일수(그런 기록이 있던 날 수)를 구별하세요.',
+    health:{
+      overview:'days[].health는 건강 기록장의 기록입니다. 증상이 있었을 때만 사용자가 칠하거나 적습니다. null은 그날 기록하지 않았다는 뜻이며, 증상이 없던 날로 단정하지 마세요.',
+      sleep:'수면장애(sleepDisturbance)는 하루 한 건입니다. 전날 밤부터 그날 아침까지의 잠을 아침 날짜에 적습니다.',
+      headache:'headacheDetail은 두통을 칠한 날(headache=true)의 시각·강도·메모입니다. 강도 1 약함 · 2 보통 · 3 강함. 하루 한 건이며, 상세를 적지 않은 날은 null입니다.',
+      bioRhythm:"bioRhythm은 습관 기록장의 'Bio rythme' 습관을 칠한 날(true)입니다. null은 칠하지 않은 날입니다.",
+      allergy:'allergy는 하루 한 건이며 symptoms는 여러 개일 수 있습니다(묘기증·비염·기타).',
+      other:'other(기타)는 사용자가 이름을 붙인 그 밖의 건강 문제로, 하루에 여러 건일 수 있습니다.',
+      medications:'medications는 그날 실제로 먹은 약입니다(처방받았다는 뜻이 아님). 약을 먹지 않은 날은 빈 목록입니다. 한 번 먹은 약을 여러 증상에 연결할 수 있으며(linkedTo), 그래도 복용은 한 번이고 성분 양도 한 번만 셉니다. 처방 봉투(type=bundle)는 여러 약이 한 봉투에 든 것입니다. ingredientsPerUnit의 amount가 null인 성분은 양을 모르는 것이므로 합계에 넣지 마세요. 약 정보는 기록할 때의 것입니다.',
+      visits:'hospitalVisits는 병원 방문입니다. 같은 방문을 여러 증상에 따로 적었을 수 있어 같은 날 같은 병원이 중복될 수 있습니다.',
+      caution:'앱과 이 파일은 약의 적정량이나 질병을 판단하지 않습니다. 의학적 판단은 의료진과 상의하세요.'
+    },
     legacy:'이 앱의 예전 방식 기록(하루 기분, 아침·저녁 대표 감정, 감정 기복, 수면·컨디션 일일 기록)은 이 파일에 넣지 않았습니다.',
-    excluded:'Bio rythme와 그 밖의 습관 기록, 앱 설정은 넣지 않았습니다.',
+    excluded:'두통·Bio rythme을 뺀 그 밖의 습관 기록과 앱 설정은 넣지 않았습니다.',
     caution:'패턴은 관찰된 동시 발생일 뿐 인과관계나 의학적 상태를 뜻하지 않습니다.'
   };
 }
 function aiObject(c){
-  const r=exportRange(c, combinedNatural()); if(!r) return null;
+  const r=exportRange(c, aiNatural()); if(!r) return null;
   const idx=indexEps(), hd=headacheDays(), hh=headacheHabit(), EM=emoMap(), AM=areaMap();
   const ep = e => ({id:e.id, date:e.date, time:e.time,
     emotions:Object.keys(e.emotions).map(k=>({id:k, name:EM.get(k)?.name||k, group:EM.get(k)?.group||null, intensity:e.emotions[k]})),
     areas:e.areas.map(a=>({id:a, name:AM.get(a)?.name||a})), body:e.body,
     ...(c.memo?{memo:e.memo||null}:{}), createdAt:e.createdAt, updatedAt:e.updatedAt});
+  const M = x => c.memo ? {memo:x||null} : {};
+  const bio = habitOfKind('bio');
+  const lk = l => { const i=linkInfo(l); return {item:{sleep:'sleepDisturbance',head:'headache',allergy:'allergy',etc:'other'}[i.k]||i.k, label:i.label, date:i.date}; };
+  const hday = ds => {
+    const sl=hRec1('sleep',ds), hr=hRec1('head',ds), al=hRec1('allergy',ds), et=hRecsOn('etc',ds), on=hOn('head',ds);
+    const D=health.doses.filter(d=>d.date===ds).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    const V=health.visits.filter(v=>v.date===ds).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    return {
+      sleepDisturbance: sl ? {...M(sl.memo)} : null,
+      headacheDetail: on && hr && hasDetail(hr) ? {time:hr.time, intensity:hr.level, ...M(hr.memo)} : null,
+      bioRhythm: bio ? (hOn('bio',ds)?true:null) : null,
+      allergy: al ? {symptoms:al.symptoms.map(k=>ALG_N[k]), ...M(al.memo)} : null,
+      other: et.map(x=>({name:x.name, time:x.time, ...M(x.memo)})),
+      medications: D.map(d=>({time:d.time, drug:d.name, type:d.type, quantity:d.qty, unit:d.unit, drugClasses:d.classes,
+        ingredientsPerUnit:d.ings.map(i=>({name:i.name, amount:i.amt, unit:i.u})),
+        ingredientsTaken:d.ings.map(i=>({name:i.name, amount:i.amt==null?null:+(i.amt*d.qty).toFixed(3), unit:i.u})),
+        linkedTo:d.links.map(lk), ...M(d.memo)})),
+      hospitalVisits: V.map(v=>({time:v.time, hospital:v.name, linkedTo:lk(v.link), ...M(v.memo)}))
+    };
+  };
   const days = datesBetween(r[0],r[1]).map(ds=>{
     const L=idx.get(ds)||[];
     return {date:ds, weekday:wdOf(ds), headache: hd ? (hd.has(ds)?true:null) : null, episodes:L.map(ep),
-      dayGroupMax: L.length ? dayGroups(L,EM) : null, dayEmotionMax: L.length ? dayEmo(L) : null};
+      dayGroupMax: L.length ? dayGroups(L,EM) : null, dayEmotionMax: L.length ? dayEmo(L) : null, health:hday(ds)};
   });
   const nEp=days.reduce((n,d)=>n+d.episodes.length,0);
   return {format:AI_FORMAT, formatVersion:AI_VER, generatedAt:nowISO(), timezone:TZ,
-    range:{start:r[0], end:r[1], totalDays:days.length, note:'이 범위 안의 모든 날짜가 days에 들어 있습니다. 감정 기록이 없는 날(두통 기록만 있는 날 포함)도 들어 있습니다.'},
+    range:{start:r[0], end:r[1], totalDays:days.length, note:'이 범위 안의 모든 날짜가 days에 들어 있습니다. 감정 기록이 없는 날(건강 기록만 있는 날 포함)도 들어 있습니다.'},
     includesMemo: !!c.memo,
-    summary:{daysWithEpisodes:days.filter(d=>d.episodes.length).length, episodes:nEp, headacheDays: hd?days.filter(d=>d.headache).length:null, headacheHabit: hh?hh.name:null},
+    summary:{daysWithEpisodes:days.filter(d=>d.episodes.length).length, episodes:nEp, headacheDays: hd?days.filter(d=>d.headache).length:null, headacheHabit: hh?hh.name:null,
+      sleepDisturbanceDays:days.filter(d=>d.health.sleepDisturbance).length, bioRhythmDays:habitOfKind('bio')?days.filter(d=>d.health.bioRhythm).length:null,
+      allergyDays:days.filter(d=>d.health.allergy).length, otherRecords:days.reduce((n,d)=>n+d.health.other.length,0),
+      medicationDays:days.filter(d=>d.health.medications.length).length, medications:days.reduce((n,d)=>n+d.health.medications.length,0),
+      hospitalVisits:days.reduce((n,d)=>n+d.health.hospitalVisits.length,0)},
     guide: aiGuide(hh),
     emotionGroups: GROUPS.map(g=>({id:g.k, name:g.name, valence:g.pos?'positive':'negative'})),
     emotions: mood.emotions.map(e=>({id:e.id, name:e.name, group:e.group, hidden:e.hidden})),
@@ -2875,15 +2929,16 @@ function aiObject(c){
 }
 function aiSheet(){
   const c = sheetCtx && sheetCtx.type==='ai' ? sheetCtx : {type:'ai', range:'all', from:addDays(todayStr(),-179), to:todayStr(), memo:false};
-  const r=exportRange(c, combinedNatural()), hh=headacheHabit();
-  let n=0; if(r) for(const e of mood.episodes) if(e.date>=r[0]&&e.date<=r[1]) n++;
+  const r=exportRange(c, aiNatural()), hh=headacheHabit();
+  let n=0, nh=0, nd=0, nv=0; if(r){ for(const e of mood.episodes) if(e.date>=r[0]&&e.date<=r[1]) n++;
+    nh=health.records.filter(x=>x.date>=r[0]&&x.date<=r[1]).length; nd=health.doses.filter(x=>x.date>=r[0]&&x.date<=r[1]).length; nv=health.visits.filter(x=>x.date>=r[0]&&x.date<=r[1]).length; }
   const html=`<h3>AI 심층 분석용 내보내기</h3>
-    <div class="note" style="margin-top:0">ChatGPT 같은 분석 도구에 <b>직접 올릴 수 있는 파일</b>을 만들어요. 앱이 어디로 보내지는 않아요. 각 항목의 뜻과 '기록 없음'을 읽는 법도 파일 안에 함께 적혀요.</div>
+    <div class="note" style="margin-top:0">감정 기록장과 건강 기록장을 <b>파일 하나</b>로 묶어, ChatGPT 같은 분석 도구에 <b>직접 올릴 수 있게</b> 만들어요. 앱이 어디로 보내지는 않아요. 각 항목의 뜻과 '기록 없음'을 읽는 법도 파일 안에 함께 적혀요.</div>
     ${rangeControls(c)}
     <div class="fld">내보내기 전 확인</div>
     <div class="kv"><span>기간</span><b>${r?`${r[0].replace(/-/g,'.')} ~ ${r[1].replace(/-/g,'.')} (${datesBetween(r[0],r[1]).length}일)`:'기간을 확인해 주세요'}</b></div>
-    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (시각, 감정과 세기, 영역, 몸 상태), 두통 기록${hh?` ('${esc(hh.name)}')`:' (연결 안 됨)'}, 항목 설명</b></div>
-    <div class="kv"><span>빠지는 것</span><b>Bio rythme 등 다른 습관, 앱 설정${c.memo?'':', 자유 메모'}</b></div>
+    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (시각, 감정과 세기, 영역, 몸 상태)<br>건강 기록장: 두통${hh?'':'(연결 안 됨)'} · 수면장애 · Bio rythme · 알러지 · 기타 ${nh}건, 먹은 약 ${nd}건, 병원 ${nv}건<br>항목 설명</b></div>
+    <div class="kv"><span>빠지는 것</span><b>${(()=>{ const o=state.habits.filter(h=>h!==habitOfKind('head') && h!==habitOfKind('bio')).map(h=>esc(h.name)); return o.length?o.join('·')+' 등 다른 습관, ':''; })()}앱 설정${c.memo?'':', 모든 메모(감정·건강·약·병원)'}</b></div>
     <div class="kv"><span>자유 메모</span><b>${c.memo?'<span class="w">포함</span> — 다른 사람이나 업무 내용이 있는지 확인하세요':'포함하지 않음'}</b></div>
     <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b pri" data-act="aigo">파일 만들기</button></div>`;
   if(sheetCtx===c){ const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st; } else openSheet(html,c);
