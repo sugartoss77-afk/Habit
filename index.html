@@ -401,6 +401,11 @@
   .hname.static{cursor:default}.hname.static:active{opacity:1}
   .c .hmk{position:absolute;z-index:4;right:0;top:-3px;font-size:11px;line-height:1;color:#5b4f3a;font-style:normal;pointer-events:none}
   .c .hmk.n{font-size:12px;top:-2px;right:1px;color:var(--seal)}
+  .c .hmk.n.lo{top:auto;bottom:-1px}
+  .c .hmi{position:absolute;z-index:4;top:-6px;width:10px;height:16px;pointer-events:none}
+  .c .hmi.p{right:-2px}
+  .c .hmi.x{left:-2px}
+  .c .hmi svg{display:block;width:100%;height:100%;overflow:visible}
   .he-how{margin:-8px 2px 6px}
   .he-soon{display:flex;gap:10px}
   .he-soon>span{flex:1;border:1.5px dashed rgba(92,80,56,.35);border-radius:7px 5px 8px 6px;padding:8px 10px;font-size:22px;color:var(--ink-soft);background:rgba(250,252,246,.6)}
@@ -1805,8 +1810,15 @@ function renderHealth(){
       if(on) cnt++;
       const cls=['c']; if(w===6)cls.push('sat'); if(w===0)cls.push('sun'); if(fut)cls.push('fut'); if(pre)cls.push('pre'); if(on)cls.push('on');
       let mk='';
-      if(on && k==='etc'){ const L=hRecsOn('etc',ds); if(L.length>1) mk=`<i class="hmk n">${L.length}</i>`; else if(hasDetail(L[0]) || hasMeds(linkOf('etc',ds,L[0].id))) mk='<i class="hmk">✎</i>'; }
-      else if(on && k!=='bio' && (hasDetail(hRec1(k,ds)) || hasMeds(linkOf(k,ds)))) mk='<i class="hmk">✎</i>';
+      if(on && k!=='bio'){   // 약을 먹은 날은 캡슐, 병원에 간 날은 십자가, 그 밖에 자세한 내용이 있으면 ✎
+        const R = k==='etc' ? hRecsOn('etc',ds) : [hRec1(k,ds)];
+        const Ls = k==='etc' ? R.map(r=>linkOf('etc',ds,r.id)) : [linkOf(k,ds)];
+        const pill = Ls.some(l=>health.doses.some(d=>d.links.includes(l))), cross = Ls.some(l=>health.visits.some(v=>v.link===l));
+        if(pill) mk+=`<i class="hmi p">${MED_ICON.pill}</i>`;
+        if(cross) mk+=`<i class="hmi x">${MED_ICON.cross}</i>`;
+        if(k==='etc' && R.length>1) mk+=`<i class="hmk n${pill?' lo':''}">${R.length}</i>`;
+        else if(!pill && !cross && R.some(hasDetail)) mk+='<i class="hmk">✎</i>';
+      }
       const lab = `${HK[k].name} ${m}월 ${d}일 ${on?'기록 있음':'기록 없음'}`;
       rows[r]+=`<button class="${cls.join(' ')}" data-hk="${k}" data-d="${ds}" aria-label="${lab}" aria-pressed="${on}"${fut||pre?' disabled':''}>`+
         (on?hlSVG(hash(k+ds),color):'')+(ds===today?ringSVG(hash('r'+ds)):'')+`<span class="n">${d}</span>${mk}</button>`;
@@ -1814,7 +1826,7 @@ function renderHealth(){
     html+=`<div class="hcard"><div class="hhead"><span class="hname static">${hswatch(color,k)}<span class="nm">${HK[k].name}</span></span><span class="mstat"><b>${cnt}</b>/${n}</span></div>
       <div class="row">${rows[0]}</div><div class="row">${rows[1]}</div></div>`;
   }
-  html+=`${help('he-how',`빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). ✎는 자세한 내용이나 약·병원 기록이 있는 날, 숫자는 그날 기타 기록 수예요.`)}`;
+  html+=`${help('he-how',`빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). 캡슐은 그 증상으로 약을 먹은 날, 십자가는 병원에 간 날, ✎는 그 밖에 자세한 내용을 적은 날, 숫자는 그날 기타 기록 수예요.`)}`;
   $('heTracker').innerHTML=html;
   renderMedSum();
   renderHealthAna();
