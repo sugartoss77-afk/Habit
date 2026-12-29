@@ -403,7 +403,7 @@
   .c .hmk.n{font-size:12px;top:-2px;right:1px;color:var(--seal)}
   .c .hmk.n.lo{top:auto;bottom:-1px}
   .c .hmi{position:absolute;z-index:4;top:-6px;width:10px;height:16px;pointer-events:none}
-  .c .hmi.p{right:-2px}
+  .c .hmi.p,.c .hmi.e{right:-2px}
   .c .hmi.x{left:-2px}
   .c .hmi svg{display:block;width:100%;height:100%;overflow:visible}
   .he-how{margin:-8px 2px 6px}
@@ -1810,14 +1810,14 @@ function renderHealth(){
       if(on) cnt++;
       const cls=['c']; if(w===6)cls.push('sat'); if(w===0)cls.push('sun'); if(fut)cls.push('fut'); if(pre)cls.push('pre'); if(on)cls.push('on');
       let mk='';
-      if(on && k!=='bio'){   // 약을 먹은 날은 캡슐, 병원에 간 날은 십자가, 그 밖에 자세한 내용이 있으면 ✎
+      if(on && k!=='bio'){   // 약을 먹은 날은 캡슐, 병원에 간 날은 십자가, 그 밖에 자세한 내용이 있으면 연필
         const R = k==='etc' ? hRecsOn('etc',ds) : [hRec1(k,ds)];
         const Ls = k==='etc' ? R.map(r=>linkOf('etc',ds,r.id)) : [linkOf(k,ds)];
         const pill = Ls.some(l=>health.doses.some(d=>d.links.includes(l))), cross = Ls.some(l=>health.visits.some(v=>v.link===l));
         if(pill) mk+=`<i class="hmi p">${MED_ICON.pill}</i>`;
         if(cross) mk+=`<i class="hmi x">${MED_ICON.cross}</i>`;
         if(k==='etc' && R.length>1) mk+=`<i class="hmk n${pill?' lo':''}">${R.length}</i>`;
-        else if(!pill && !cross && R.some(hasDetail)) mk+='<i class="hmk">✎</i>';
+        else if(!pill && !cross && R.some(hasDetail)) mk+=`<i class="hmi e">${MED_ICON.pencil}</i>`;
       }
       const lab = `${HK[k].name} ${m}월 ${d}일 ${on?'기록 있음':'기록 없음'}`;
       rows[r]+=`<button class="${cls.join(' ')}" data-hk="${k}" data-d="${ds}" aria-label="${lab}" aria-pressed="${on}"${fut||pre?' disabled':''}>`+
@@ -1826,7 +1826,7 @@ function renderHealth(){
     html+=`<div class="hcard"><div class="hhead"><span class="hname static">${hswatch(color,k)}<span class="nm">${HK[k].name}</span></span><span class="mstat"><b>${cnt}</b>/${n}</span></div>
       <div class="row">${rows[0]}</div><div class="row">${rows[1]}</div></div>`;
   }
-  html+=`${help('he-how',`빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). 캡슐은 그 증상으로 약을 먹은 날, 십자가는 병원에 간 날, ✎는 그 밖에 자세한 내용을 적은 날, 숫자는 그날 기타 기록 수예요.`)}`;
+  html+=`${help('he-how',`빈칸을 누르면 바로 칠해져요. 칠한 칸을 다시 누르면 지워지지 않고 자세히 적는 창이 열려요(Bio rythme은 다시 누르면 지워져요). 캡슐은 그 증상으로 약을 먹은 날, 십자가는 병원에 간 날, 연필은 그 밖에 자세한 내용을 적은 날, 숫자는 그날 기타 기록 수예요.`)}`;
   $('heTracker').innerHTML=html;
   renderMedSum();
   renderHealthAna();
@@ -1871,6 +1871,7 @@ function acardH(key,title,sub,body){
 const MED_COL = {pill:'#F2CF6E', cross:'#E8837C'};
 const MED_ICON = {
   pill:`<svg viewBox="0 0 12 20" aria-hidden="true"><g transform="rotate(-20 6 10)"><path d="M3.3 10.1V6.1a2.7 2.8 0 0 1 5.5-.1v4.1z" fill="#F2CF6E"/><path d="M3.3 10.1v3.8a2.7 2.8 0 0 0 5.5.1v-3.9z" fill="#FFFBF1"/><path d="M3.2 6.2a2.8 2.8 0 0 1 5.6-.2v8a2.8 2.9 0 0 1-5.6.1zM3.4 10.1h5.3" fill="none" stroke="#4A4130" stroke-width=".85" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 5.7q.4-1.1 1.5-1.2" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round"/></g></svg>`,
+  pencil:`<svg viewBox="0 0 12 20" aria-hidden="true"><g transform="rotate(38 6 10)"><path d="M4.3 4.6h3.5v8.6H4.3z" fill="#9EC4E6"/><path d="M5.9 4.7v8.4" stroke="#C9DFF2" stroke-width=".7"/><path d="M4.3 2.9q0-1.4 1.75-1.4t1.75 1.4v1.7H4.3z" fill="#F2A7A7"/><path d="M4.3 4h3.5v1H4.3z" fill="#D9D2C3"/><path d="M4.3 13.2 6.05 17.4 7.8 13.2z" fill="#F5DDB5"/><path d="M5.45 15.9 6.05 17.4 6.65 15.9z" fill="#4A4130"/><path d="M4.3 2.9q0-1.4 1.75-1.4t1.75 1.4v10.3L6.05 17.4 4.3 13.2zM4.3 13.2h3.5M4.3 4.6h3.5" fill="none" stroke="#4A4130" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round"/></g></svg>`,
   cross:`<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M4.5 5.3q1.4-.3 2.9.1l-.1 3.3 3.2-.1q.3 1.4-.1 2.9l-3.1-.1.1 3.3q-1.5.3-2.9-.1l.1-3.2-3.2.1q-.3-1.5.1-2.9l3.1.1z" fill="#E8837C" stroke="#4A4130" stroke-width=".8" stroke-linejoin="round"/><path d="M5.3 6.4v1.6" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".8"/></svg>`
 };
 const shadeHead = lv => ['#EFD3D1','#E0A5A1','#C7726C'][lv-1];
