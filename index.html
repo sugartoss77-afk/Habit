@@ -1704,12 +1704,13 @@ function saveWords(){
    ====================================================================== */
 const HKEY = 'vintageHabitLedger.health.v1';
 const HE_PAPER = '#EEF3E6';
-const HKINDS = ['sleep','head','bio','allergy','etc'];
+const HKINDS = ['sleep','head','bio','allergy','obes','etc'];
 const HK = {
   sleep:  {name:'수면장애',   color:'#B8CEE2', one:true},
   head:   {name:'두통',       color:null,      one:true},
   bio:    {name:'Bio rythme', color:null,      one:true},
   allergy:{name:'알러지',     color:'#B5DDD0', one:true},
+  obes:   {name:'비만',       color:'#C9DB9B', one:true},   // 주사(예: 마운자로)를 맞은 날을 칠하고, 몸무게·특이사항은 메모에
   etc:    {name:'기타',       color:'#CBBDE2', one:false}
 };
 const ALG = [['itch','묘기증'],['rhin','비염'],['other','기타']];
@@ -1926,6 +1927,9 @@ function renderHSheet(){
   if(k==='allergy') body=`<div class="fld">증상 <small>여러 개 골라도 돼요</small></div>
     <div class="chips">${ALG.map(([s,nm])=>{ const on=d.symptoms.has(s); return `<button type="button" class="chip${on?' on':''}" data-halg="${s}" aria-pressed="${on}">${on?hlSVG(hash(s+'al'),HK.allergy.color,''):''}<span>${on?'✓ ':''}${nm}</span></button>`; }).join('')}</div>
     <label class="fld" for="hMemo">메모 <small>강도 · 의심되는 원인 · 그 밖의 증상 등</small></label>`;
+  if(k==='obes') body=`<div class="hint">주사를 맞은 날을 칠해요. 몸무게 · 식욕 · 부작용 같은 내용은 메모에 적어요.</div>
+    <div class="fld">주사 시각 <small>몰라도 돼요</small></div><div class="when"><input class="txt" type="time" id="hTime" value="${d.time}" aria-label="시각"></div>
+    <label class="fld" for="hMemo">메모 <small>몸무게 · 주사 용량과 부위 · 식욕 · 부작용 · 특이사항 등</small></label>`;
   if(k==='etc'){
     const names=[...new Set([...health.etcNames])].slice(0,10);
     body=`<label class="fld" for="hName">질환 또는 증상 이름 <small>꼭 적어 주세요</small></label>
@@ -2055,14 +2059,14 @@ function cleanDrug(d){
 }
 function cleanDose(d){
   if(!d || typeof d!=='object' || !d.id || !RX_D.test(d.date) || !numOk(d.qty,0.01,999)) return null; const name=sstr(d.name,40); if(!name) return null;
-  const links=[...new Set((Array.isArray(d.links)?d.links:[]).filter(l=>typeof l==='string' && /^(sleep|head|allergy|etc)\|.{1,40}$/.test(l)))].slice(0,10);
+  const links=[...new Set((Array.isArray(d.links)?d.links:[]).filter(l=>typeof l==='string' && /^(sleep|head|allergy|obes|etc)\|.{1,40}$/.test(l)))].slice(0,10);
   return {id:String(d.id).slice(0,40), drugId:typeof d.drugId==='string'?d.drugId.slice(0,40):null, name, type:d.type==='bundle'?'bundle':'single', unit:sstr(d.unit,8)||'정',
     classes:cleanClasses(d.classes), ings:cleanIngs(d.ings), qty:+(+d.qty).toFixed(2), date:d.date, time:RX_T.test(d.time)?d.time:null, links,
     memo:typeof d.memo==='string'?d.memo.slice(0,5000):'', createdAt:ts(d.createdAt), updatedAt:ts(d.updatedAt)};
 }
 function cleanClinic(c){ if(!c || typeof c!=='object' || !c.id) return null; const name=sstr(c.name,40); if(!name) return null; return {id:String(c.id).slice(0,40), name, hidden:c.hidden===true, createdAt:ts(c.createdAt), updatedAt:ts(c.updatedAt)}; }
 function cleanVisit(v){
-  if(!v || typeof v!=='object' || !v.id || !RX_D.test(v.date) || typeof v.link!=='string' || !/^(sleep|head|allergy|etc)\|.{1,40}$/.test(v.link)) return null; const name=sstr(v.name,40); if(!name) return null;
+  if(!v || typeof v!=='object' || !v.id || !RX_D.test(v.date) || typeof v.link!=='string' || !/^(sleep|head|allergy|obes|etc)\|.{1,40}$/.test(v.link)) return null; const name=sstr(v.name,40); if(!name) return null;
   return {id:String(v.id).slice(0,40), clinicId:typeof v.clinicId==='string'?v.clinicId.slice(0,40):null, name, date:v.date, time:RX_T.test(v.time)?v.time:null, link:v.link,
     memo:typeof v.memo==='string'?v.memo.slice(0,5000):'', createdAt:ts(v.createdAt), updatedAt:ts(v.updatedAt)};
 }
@@ -2104,7 +2108,7 @@ function openDose(id, origin, back){
 }
 function doseCands(c){ // 연결할 수 있는 증상: 증상 날짜에 있는 기록 + 이미 연결된 것
   const ds=c.odate, L=[];
-  for(const k of ['sleep','head','allergy']) if(hOn(k,ds)) L.push(linkOf(k,ds));
+  for(const k of ['sleep','head','allergy','obes']) if(hOn(k,ds)) L.push(linkOf(k,ds));
   for(const r of hRecsOn('etc',ds)) L.push(linkOf('etc',ds,r.id));
   for(const l of c.draft.links) if(!L.includes(l)) L.push(l);
   return L;
@@ -2426,7 +2430,7 @@ function fullBackupObj(){
     v:state.v||1, habits:state.habits, checks:state.checks, lastBackup:state.lastBackup||null,
     moodLedger:{v:mood.v, emotions:mood.emotions, areas:mood.areas, words:mood.words, episodes:mood.episodes},
     healthLedger:{v:health.v, records:health.records, etcNames:health.etcNames, drugs:health.drugs, doses:health.doses, clinics:health.clinics, visits:health.visits,
-      note:'두통과 Bio rythme의 발생 날짜는 위 habits·checks(습관 기록장 데이터)에 있어요. 여기에는 두통의 시각·강도·메모와 수면장애·알러지·기타 기록, 약 사전·복약 기록·병원·방문 기록이 있어요. 복약·방문 기록의 links/link는 연결된 증상이에요(수면장애·두통·알러지는 항목|날짜, 기타는 etc|기록ID).'},
+      note:'두통과 Bio rythme의 발생 날짜는 위 habits·checks(습관 기록장 데이터)에 있어요. 여기에는 두통의 시각·강도·메모와 수면장애·알러지·비만·기타 기록, 약 사전·복약 기록·병원·방문 기록이 있어요. 복약·방문 기록의 links/link는 연결된 증상이에요(수면장애·두통·알러지는 항목|날짜, 기타는 etc|기록ID).'},
     settings:{sound:settings.sound, anim:settings.anim, headache:settings.headache, bio:settings.bio, moveHealth:settings.moveHealth},
     counts:{habits:state.habits.length, checkedCells:countChecks(state), moodEpisodes:mood.episodes.length, healthRecords:health.records.length, doses:health.doses.length, visits:health.visits.length}};
 }
@@ -2583,7 +2587,7 @@ function renderRestoreSheet(){
     const part=(k,label,warn,avail)=>avail?`<button class="tgl" data-rpart="${k}"><i>${c.parts[k]?'✓':''}</i>${label}${c.parts[k]&&warn?`<small class="w"> — ${warn}</small>`:''}</button>`:'';
     h+=part('habit','습관 기록장',`지금 습관 ${state.habits.length}개·칸 ${countChecks(state)}개가 백업 내용으로 바뀌어요`,!!p.habit)+
        part('mood','감정 기록장',`지금 감정 기록 ${mood.episodes.length}건이 백업 내용으로 바뀌어요`,!!p.mood)+
-       part('health','건강 기록장 (두통 상세·수면장애·알러지·기타·약·병원)',`지금 건강 기록 ${health.records.length}건과 약·병원 기록 ${health.doses.length+health.visits.length}건이 백업 내용으로 바뀌어요`,!!p.health)+
+       part('health','건강 기록장 (두통 상세·수면장애·알러지·비만·기타·약·병원)',`지금 건강 기록 ${health.records.length}건과 약·병원 기록 ${health.doses.length+health.visits.length}건이 백업 내용으로 바뀌어요`,!!p.health)+
        part('settings','설정 (소리·움직임·두통 연결)','',!!p.settings);
     if(!p.mood) h+=`<div class="note">이 파일에는 새 방식 감정 기록이 없어서 감정 기록장은 바꾸지 않아요. 지금 감정 기록은 그대로 남아요.</div>`;
     if(!p.health) h+=`<div class="note">이 파일에는 건강 기록이 없어서 건강 기록장의 상세 기록은 바꾸지 않아요. 두통·Bio rythme 칸은 '습관 기록장'을 고르면 함께 바뀌어요.</div>`;
@@ -2789,10 +2793,10 @@ function csvDays(c){
 function healthNatural(){ return [firstHealthDate()]; }
 function csvHealthDays(c){
   const r=exportRange(c, healthNatural()); if(!r) return null;
-  const rows=[['날짜','요일','수면장애','두통','두통강도(1-3)','Bio rythme','알러지','알러지증상','기타(건수)','기타이름']];
+  const rows=[['날짜','요일','수면장애','두통','두통강도(1-3)','Bio rythme','알러지','알러지증상','비만(주사)','기타(건수)','기타이름']];
   for(const ds of datesBetween(r[0],r[1])){
     const hr=hRec1('head',ds), al=hRec1('allergy',ds), et=hRecsOn('etc',ds), on=k=>habitOfKind(k)?(hOn(k,ds)?1:''):'';
-    rows.push([ds, wdOf(ds), hRec1('sleep',ds)?1:'', on('head'), hOn('head',ds)&&hr&&hr.level?hr.level:'', on('bio'), al?1:'', al?al.symptoms.map(s=>ALG_N[s]).join('; '):'', et.length||'', et.map(x=>x.name).join('; ')]);
+    rows.push([ds, wdOf(ds), hRec1('sleep',ds)?1:'', on('head'), hOn('head',ds)&&hr&&hr.level?hr.level:'', on('bio'), al?1:'', al?al.symptoms.map(s=>ALG_N[s]).join('; '):'', hRec1('obes',ds)?1:'', et.length||'', et.map(x=>x.name).join('; ')]);
   }
   return {rows, r, note:'1 = 기록 있음, 빈칸 = 기록 없음'};
 }
@@ -2828,8 +2832,8 @@ const CSV_KINDS = {
   eps:     {fn:csvEps,   name:'감정-기록별',     title:'감정 기록 하나하나',           sub:'시각 · 감정과 세기 · 영역 · 몸 상태', memo:true},
   links:   {fn:csvLinks, name:'감정-기록별연결', title:'기록별 감정·영역 연결표',      sub:'기록ID로 묶인 감정과 영역 (긴 형식)', memo:false},
   days:    {fn:csvDays,  name:'감정-두통-날짜별', title:'날짜별 감정 + 두통',          sub:'그날 감정군·감정별 가장 강한 세기 · 두통', memo:false},
-  hdays:   {fn:csvHealthDays, name:'건강-날짜별', title:'건강 기록장 (날짜별)',      sub:'수면장애 · 두통과 강도 · Bio rythme · 알러지 · 기타', memo:false},
-  hrecs:   {fn:csvHealthRecs, name:'건강-기록별', title:'건강 기록 하나하나',        sub:'두통 상세 · 수면장애 · 알러지 · 기타', memo:true},
+  hdays:   {fn:csvHealthDays, name:'건강-날짜별', title:'건강 기록장 (날짜별)',      sub:'수면장애 · 두통과 강도 · Bio rythme · 알러지 · 비만 · 기타', memo:false},
+  hrecs:   {fn:csvHealthRecs, name:'건강-기록별', title:'건강 기록 하나하나',        sub:'두통 상세 · 수면장애 · 알러지 · 비만 · 기타', memo:true},
   doses:   {fn:csvDoses, name:'건강-복약', title:'복약 기록',                     sub:'약 · 양 · 계열 · 성분 · 연결된 증상', memo:true},
   visits:  {fn:csvVisits, name:'건강-병원', title:'병원 방문 기록',                sub:'병원 · 연결된 증상', memo:true}
 };
@@ -2883,6 +2887,7 @@ function aiGuide(hh){
       headache:'headacheDetail은 두통을 칠한 날(headache=true)의 시각·강도·메모입니다. 강도 1 약함 · 2 보통 · 3 강함. 하루 한 건이며, 상세를 적지 않은 날은 null입니다.',
       bioRhythm:"bioRhythm은 습관 기록장의 'Bio rythme' 습관을 칠한 날(true)입니다. null은 칠하지 않은 날입니다.",
       allergy:'allergy는 하루 한 건이며 symptoms는 여러 개일 수 있습니다(묘기증·비염·기타).',
+      obesity:'obesityInjection(비만)은 체중 관리 주사를 맞은 날입니다(하루 한 건, time은 주사 시각). 몸무게·식욕·부작용 같은 내용은 메모(memo)에만 있으며, 메모를 포함하지 않은 파일에는 없습니다. 주사를 약 기록(medications)에도 따로 적었을 수 있습니다.',
       other:'other(기타)는 사용자가 이름을 붙인 그 밖의 건강 문제로, 하루에 여러 건일 수 있습니다.',
       medications:'medications는 그날 실제로 먹은 약입니다(처방받았다는 뜻이 아님). 약을 먹지 않은 날은 빈 목록입니다. 한 번 먹은 약을 여러 증상에 연결할 수 있으며(linkedTo), 그래도 복용은 한 번이고 성분 양도 한 번만 셉니다. 처방 봉투(type=bundle)는 여러 약이 한 봉투에 든 것입니다. ingredientsPerUnit의 amount가 null인 성분은 양을 모르는 것이므로 합계에 넣지 마세요. 약 정보는 기록할 때의 것입니다.',
       visits:'hospitalVisits는 병원 방문입니다. 같은 방문을 여러 증상에 따로 적었을 수 있어 같은 날 같은 병원이 중복될 수 있습니다.',
@@ -2902,7 +2907,7 @@ function aiObject(c){
     ...(c.memo?{memo:e.memo||null}:{}), createdAt:e.createdAt, updatedAt:e.updatedAt});
   const M = x => c.memo ? {memo:x||null} : {};
   const bio = habitOfKind('bio');
-  const lk = l => { const i=linkInfo(l); return {item:{sleep:'sleepDisturbance',head:'headache',allergy:'allergy',etc:'other'}[i.k]||i.k, label:i.label, date:i.date}; };
+  const lk = l => { const i=linkInfo(l); return {item:{sleep:'sleepDisturbance',head:'headache',allergy:'allergy',obes:'obesity',etc:'other'}[i.k]||i.k, label:i.label, date:i.date}; };
   const hday = ds => {
     const sl=hRec1('sleep',ds), hr=hRec1('head',ds), al=hRec1('allergy',ds), et=hRecsOn('etc',ds), on=hOn('head',ds);
     const D=health.doses.filter(d=>d.date===ds).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
@@ -2912,6 +2917,7 @@ function aiObject(c){
       headacheDetail: on && hr && hasDetail(hr) ? {time:hr.time, intensity:hr.level, ...M(hr.memo)} : null,
       bioRhythm: bio ? (hOn('bio',ds)?true:null) : null,
       allergy: al ? {symptoms:al.symptoms.map(k=>ALG_N[k]), ...M(al.memo)} : null,
+      obesityInjection: (o=>o ? {time:o.time, ...M(o.memo)} : null)(hRec1('obes',ds)),
       other: et.map(x=>({name:x.name, time:x.time, ...M(x.memo)})),
       medications: D.map(d=>({time:d.time, drug:d.name, type:d.type, quantity:d.qty, unit:d.unit, drugClasses:d.classes,
         ingredientsPerUnit:d.ings.map(i=>({name:i.name, amount:i.amt, unit:i.u})),
@@ -2931,7 +2937,7 @@ function aiObject(c){
     includesMemo: !!c.memo,
     summary:{daysWithEpisodes:days.filter(d=>d.episodes.length).length, episodes:nEp, headacheDays: hd?days.filter(d=>d.headache).length:null, headacheHabit: hh?hh.name:null,
       sleepDisturbanceDays:days.filter(d=>d.health.sleepDisturbance).length, bioRhythmDays:habitOfKind('bio')?days.filter(d=>d.health.bioRhythm).length:null,
-      allergyDays:days.filter(d=>d.health.allergy).length, otherRecords:days.reduce((n,d)=>n+d.health.other.length,0),
+      allergyDays:days.filter(d=>d.health.allergy).length, obesityInjectionDays:days.filter(d=>d.health.obesityInjection).length, otherRecords:days.reduce((n,d)=>n+d.health.other.length,0),
       medicationDays:days.filter(d=>d.health.medications.length).length, medications:days.reduce((n,d)=>n+d.health.medications.length,0),
       hospitalVisits:days.reduce((n,d)=>n+d.health.hospitalVisits.length,0)},
     guide: aiGuide(hh),
@@ -2950,7 +2956,7 @@ function aiSheet(){
     ${rangeControls(c)}
     <div class="fld">내보내기 전 확인</div>
     <div class="kv"><span>기간</span><b>${r?`${r[0].replace(/-/g,'.')} ~ ${r[1].replace(/-/g,'.')} (${datesBetween(r[0],r[1]).length}일)`:'기간을 확인해 주세요'}</b></div>
-    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (시각, 감정과 세기, 영역, 몸 상태)<br>건강 기록장: 두통${hh?'':'(연결 안 됨)'} · 수면장애 · Bio rythme · 알러지 · 기타 ${nh}건, 먹은 약 ${nd}건, 병원 ${nv}건<br>항목 설명</b></div>
+    <div class="kv"><span>들어가는 것</span><b>감정 기록 ${n}건 (시각, 감정과 세기, 영역, 몸 상태)<br>건강 기록장: 두통${hh?'':'(연결 안 됨)'} · 수면장애 · Bio rythme · 알러지 · 비만 · 기타 ${nh}건, 먹은 약 ${nd}건, 병원 ${nv}건<br>항목 설명</b></div>
     <div class="kv"><span>빠지는 것</span><b>${(()=>{ const o=state.habits.filter(h=>h!==habitOfKind('head') && h!==habitOfKind('bio')).map(h=>esc(h.name)); return o.length?o.join('·')+' 등 다른 습관, ':''; })()}앱 설정${c.memo?'':', 모든 메모(감정·건강·약·병원)'}</b></div>
     <div class="kv"><span>자유 메모</span><b>${c.memo?'<span class="w">포함</span> — 다른 사람이나 업무 내용이 있는지 확인하세요':'포함하지 않음'}</b></div>
     <div class="acts"><button class="b" data-act="menu">메뉴로</button><button class="b pri" data-act="aigo">파일 만들기</button></div>`;
