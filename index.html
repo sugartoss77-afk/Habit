@@ -2026,11 +2026,23 @@ function saveHRec(){
 function parseKg(v){ const t=String(v||'').trim().replace(',','.'); if(!t) return null; const n=Number(t); return kgOk(n)==null ? false : kgOk(n); }
 // 체중 창에서 약·병원을 더할 때 그날 체중관리 기록이 있어야 연결이 남음 (몸무게는 맞게 적었을 때만 함께 저장)
 function ensureWtRec(c){
+  if(c.kind==='etc') return ensureEtcRec(c);
   if(c.kind!=='wt' || hRec1('wt',c.date)) return true;
   const kg=parseKg(c.draft.kg), now=nowISO();
   health.records.push({id:newId('hr'),kind:'wt',date:c.date,kg:kg||null,time:RX_T.test(c.draft.time)?c.draft.time:null,memo:c.draft.memo.trim(),createdAt:now,updatedAt:now});
   if(!saveHealth()){ health=loadHealth(); toast('저장하지 못했어요'); return false; }
   renderHealth(); return true;
+}
+// 새 기타 기록 창에서 약·병원을 더할 때: 이름이 있으면 먼저 저장해 두고(연결할 기록이 있어야 해서) 이어서 적음
+function ensureEtcRec(c){
+  if(c.id) return true;
+  const nm=(c.draft.name||'').trim().slice(0,30); if(!nm){ toast('질환이나 증상 이름을 먼저 적어 주세요'); return false; }
+  if(c.draft.time && !RX_T.test(c.draft.time)){ toast('시각을 확인해 주세요'); return false; }
+  const before=JSON.stringify(health), now=nowISO(), id=newId('hr');
+  health.records.push({id,kind:'etc',date:c.date,time:c.draft.time||null,name:nm,memo:c.draft.memo.trim(),createdAt:now,updatedAt:now});
+  health.etcNames=[nm,...health.etcNames.filter(x=>x!==nm)].slice(0,20);
+  if(!saveHealth()){ health=JSON.parse(before); toast('저장하지 못했어요'); return false; }
+  c.id=id; renderHealth(); return true;
 }
 function delHRec(){
   const c=sheetCtx; if(!c||c.type!=='hrec') return;
@@ -2131,8 +2143,7 @@ function cleanList(a, fn, out, cnt){ const seen=new Set(); for(const x of (Array
 
 /* ---------- 증상 창 안의 약·병원 ---------- */
 function medsBlock(c){
-  if(c.kind==='etc' && !c.id) return `<div class="note">이름을 먼저 저장하면 이 창에서 약과 병원도 함께 적을 수 있어요.</div>`;
-  const l=linkOf(c.kind,c.date,c.id), D=dosesFor(l), V=visitsFor(l);
+  const l=c.kind==='etc'&&!c.id ? null : linkOf(c.kind,c.date,c.id), D=l?dosesFor(l):[], V=l?visitsFor(l):[];
   const others = d => d.links.filter(x=>x!==l).map(x=>linkInfo(x).label);
   const W=c.kind==='wt';
   return `<div class="mgrp">${W?'이 날 쓴 약 · 주사 · 간 병원':'이 증상으로 먹은 약 · 간 병원'}</div>
