@@ -2095,6 +2095,8 @@ function healthLinkSheet(){
    visits:  {id, clinicId, name, date, time, link, memo, createdAt, updatedAt}
    ====================================================================== */
 const UNITS = ['정','캡슐','봉','포','mL','회'];
+// 먹은 양 + 단위. 단위가 숫자로 시작하면(예: 2.5mL) 1 × 2.5mL 처럼 띄워서 12.5mL로 읽히지 않게
+const qtyU = (q,u) => `${fmtN(q)}${/^[\d.]/.test(String(u||''))?' × ':''}${esc(u||'')}`;
 const DEF_CLASSES = ['진통제(아세트아미노펜)','소염진통제(NSAIDs)','트립탄','항히스타민','스테로이드','항생제'];
 const fmtN = n => Number.isInteger(n) ? String(n) : String(+(+n).toFixed(2));
 const fmtAmt = n => { const s=fmtN(n); return Number(s)>=1000 ? Number(s).toLocaleString('en-US') : s; };
@@ -2147,7 +2149,7 @@ function medsBlock(c){
   const others = d => d.links.filter(x=>x!==l).map(x=>linkInfo(x).label);
   const W=c.kind==='wt';
   return `<div class="mgrp">${W?'이 날 쓴 약 · 주사 · 간 병원':'이 증상으로 먹은 약 · 간 병원'}</div>
-    ${D.map(d=>`<button class="ln" data-hdose="${esc(d.id)}"><b>${d.date!==c.date?mdLabel(d.date).replace('월 ','/').replace('일',''):''}${d.time?(d.date!==c.date?' ':'')+d.time:''}</b><span>${esc(d.name)} <small>${fmtN(d.qty)}${esc(d.unit)}</small></span><em>${others(d).length?esc(HK[c.kind].name+' · '+others(d).join(' · ')):d.form==='inj'?'주사':'약'}</em></button>`).join('')}
+    ${D.map(d=>`<button class="ln" data-hdose="${esc(d.id)}"><b>${d.date!==c.date?mdLabel(d.date).replace('월 ','/').replace('일',''):''}${d.time?(d.date!==c.date?' ':'')+d.time:''}</b><span>${esc(d.name)} <small>${qtyU(d.qty,d.unit)}</small></span><em>${others(d).length?esc(HK[c.kind].name+' · '+others(d).join(' · ')):d.form==='inj'?'주사':'약'}</em></button>`).join('')}
     ${V.map(v=>`<button class="ln" data-hvisit="${esc(v.id)}"><b>${v.date!==c.date?mdLabel(v.date).replace('월 ','/').replace('일',''):''}${v.time?(v.date!==c.date?' ':'')+v.time:''}</b><span>${esc(v.name)} ${v.memo?`<small>${esc(memoCut(v.memo,24))}</small>`:''}</span><em>병원</em></button>`).join('')}
     <div class="sub2"><button data-act="hdoseadd">＋ ${W?'약 · 주사':'약'}</button><button data-act="hvisitadd">＋ 병원</button></div>
     <div class="note">${W?'주사만 맞고 체중을 안 쟀으면 몸무게를 비워 두고 ＋ 약 · 주사만 적으면 돼요.':'약을 안 먹었거나 병원에 안 갔으면 아무것도 적지 않으면 돼요.'}</div>`;
@@ -2199,7 +2201,7 @@ function renderDoseSheet(){
     <div class="chips">${chips.join('')}<button type="button" class="chip" data-act="drugnew"><span>＋ 새 약 등록</span></button></div>
     ${cur && d.drugId===cur.drugId && drug && JSON.stringify([drug.name,drug.unit,drug.ings,drug.classes])!==JSON.stringify([cur.name,cur.unit,cur.ings,cur.classes])?`<div class="note">이 기록은 적을 때의 약 정보(${esc(cur.name)} · ${esc(cur.unit)})로 남아 있어요. 약 사전의 지금 정보와 달라요. <button class="lnk" data-act="dresnap">지금 정보로 바꾸기</button></div>`:''}
     <div class="fld">${inj?'맞은 양':'먹은 양'} <small>저장 전에 꼭 확인해 주세요</small></div>
-    <div class="stp"><button type="button" data-act="qminus" aria-label="줄이기">−</button><b>${fmtN(d.qty)} <small>${esc(unit||'단위')}</small></b><button type="button" data-act="qplus" aria-label="늘리기">＋</button></div>
+    <div class="stp"><button type="button" data-act="qminus" aria-label="줄이기">−</button><b>${fmtN(d.qty)} <small>${/^[\d.]/.test(unit)?'× ':''}${esc(unit||'단위')}</small></b><button type="button" data-act="qplus" aria-label="늘리기">＋</button></div>
     <div class="qk">${[0.5,1,2,3].map(q=>`<button type="button" data-q="${q}" class="${d.qty===q?'on':''}">${q===0.5?'½':q}</button>`).join('')}</div>
     <div class="fld">${inj?'맞은':'먹은'} 날짜 · 시각 <small>시각은 몰라도 돼요</small></div>
     <div class="when"><input class="txt" type="date" id="dDate" value="${d.date}" max="${todayStr()}" aria-label="날짜"><input class="txt" type="time" id="dTime" value="${d.time}" aria-label="시각"></div>
@@ -2209,7 +2211,7 @@ function renderDoseSheet(){
     <textarea class="txt memo" id="dMemo" rows="2" maxlength="5000" placeholder="예) 식후, 효과가 늦게 옴">${esc(d.memo)}</textarea>
     <div class="note">처방받은 약은 자동으로 기록되지 않아요. 실제로 먹은 때만 적어요.</div>
     <div class="acts">${c.id?`<button class="b danger${c.armed?' armed':''}" data-act="ddel">${c.armed?'정말 지우기':'지우기'}</button>`:''}
-      <button class="b" data-act="dcancel">취소</button><button class="b pri" data-act="dsave">저장${unit?` · ${fmtN(d.qty)}${esc(unit)}`:''}</button></div>`;
+      <button class="b" data-act="dcancel">취소</button><button class="b pri" data-act="dsave">저장${unit?` · ${qtyU(d.qty,unit)}`:''}</button></div>`;
   const sh=$('sheet'), st=sh.scrollTop; sh.innerHTML=html; sh.scrollTop=st;
 }
 function qStep(dir){
@@ -2233,7 +2235,7 @@ function saveDose(){
   const f={drugId:d.drugId, ...snap, qty:+d.qty.toFixed(2), date:d.date, time:d.time||null, links:[...d.links], memo:d.memo.trim(), updatedAt:now};
   if(cur) Object.assign(cur,f); else health.doses.push({id:newId('ds'), ...f, createdAt:now});
   if(!saveHealth()){ health=JSON.parse(before); toast('저장하지 못했어요'); return; }
-  renderHealth(); toast(`저장했어요 · ${snap.name} ${fmtN(f.qty)}${snap.unit}`); backTo(c.back);
+  renderHealth(); toast(`저장했어요 · ${snap.name} ${fmtN(f.qty)}${/^[\d.]/.test(snap.unit)?' × ':''}${snap.unit}`); backTo(c.back);
 }
 function delDose(){
   const c=sheetCtx; if(!c||c.type!=='dose'||!c.id) return;
@@ -2272,6 +2274,7 @@ function renderDrugSheet(){
     <div class="fld">${d.form==='inj'?'쓰는 단위':'먹는 단위'}</div>
     <div class="chips small">${UNITS.map(u=>`<button type="button" class="chip${d.unit===u?' on':''}" data-gunit="${u}"><span>${d.unit===u?'✓ ':''}${u}</span></button>`).join('')}</div>
     <input class="txt" id="gUnit" maxlength="8" value="${esc(d.unit)}" aria-label="단위 직접 적기" style="margin-top:6px;width:40%">
+    ${/\d/.test(d.unit)?`<div class="warn2">단위에는 숫자 없이 '회', 'mL' 같은 말만 적는 게 좋아요. 2.5mg 같은 한 번 용량은 아래 유효성분 칸에 적으면 합계도 셀 수 있어요.</div>`:''}
     <div class="fld">약물 계열 <small>모르면 비워 둬요 · 여러 개 골라도 돼요</small></div>
     <div class="chips small">${allCls.map(k=>{ const on=d.classes.has(k); return `<button type="button" class="chip${on?' on':''}" data-gcls="${esc(k)}" aria-pressed="${on}"><span>${on?'✓ ':''}${esc(k)}</span></button>`; }).join('')}</div>
     <div class="when" style="margin-top:6px"><input class="txt" id="gCls" maxlength="30" placeholder="다른 계열 적기"><button type="button" class="b" data-act="gclsadd" style="flex:none;width:auto;padding:0 14px">더하기</button></div>
@@ -2398,7 +2401,7 @@ function medHub(arg){
     body=monthNav(c)+(s.hd?`<div class="kpis"><div><small>두통 있던 날</small><b>${s.hd.size}일</b><em>건강 기록장 기준</em></div><div><small>두통과 연결된 약 먹은 날</small><b>${s.only+s.mixed}일</b><em>두통에만 ${s.only}일 · 다른 증상과 함께 ${s.mixed}일</em></div></div>`:'');
     if(!s.D.length) body+=`<div class="nost">이 달에 적은 복약 기록이 없어요.</div>`;
     else{
-      body+=`<table class="tbl"><thead><tr><th>약</th><th>일수</th><th>횟수</th><th>총량</th></tr></thead><tbody>${[...s.byDrug.values()].sort((x,y)=>y.n-x.n).map(o=>`<tr><td>${esc(o.name)}</td><td>${o.days.size}일</td><td>${o.n}회</td><td>${fmtN(o.q)}${esc(o.unit)}</td></tr>`).join('')}</tbody></table>`;
+      body+=`<table class="tbl"><thead><tr><th>약</th><th>일수</th><th>횟수</th><th>총량</th></tr></thead><tbody>${[...s.byDrug.values()].sort((x,y)=>y.n-x.n).map(o=>`<tr><td>${esc(o.name)}</td><td>${o.days.size}일</td><td>${o.n}회</td><td>${qtyU(o.q,o.unit)}</td></tr>`).join('')}</tbody></table>`;
       if(s.cls.size) body+=`<div class="fld">계열별 먹은 날</div><table class="tbl"><tbody>${[...s.cls].sort((x,y)=>y[1].size-x[1].size).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.size}일</td></tr>`).join('')}</tbody></table>`;
       if(s.ing.size || s.unk.size || s.noIng){
         body+=`<div class="fld">성분별 누적량</div><table class="tbl"><tbody>${[...s.ing].sort((x,y)=>x[0].localeCompare(y[0],'ko')).map(([k,v])=>{ const [n,u]=k.split('|'); return `<tr><td>${esc(n)}</td><td>${fmtAmt(v)}${esc(u)}</td></tr>`; }).join('')}
@@ -2410,7 +2413,7 @@ function medHub(arg){
   }
   if(c.tab==='hist'){
     const D=health.doses.filter(d=>d.date>=a && d.date<=b).sort((x,y)=>(y.date+(y.time||'')).localeCompare(x.date+(x.time||'')));
-    body=monthNav(c)+(D.length?D.map(d=>`<button class="ep-l" data-hdose="${esc(d.id)}"><b>${d.date.slice(5).replace('-','/')}<small>${d.time||''}</small></b><div class="bd"><div class="em">${esc(d.name)} · ${fmtN(d.qty)}${esc(d.unit)}</div><small>${esc(d.links.map(l=>linkInfo(l).label).join(' · '))}${d.memo?' · '+esc(memoCut(d.memo,30)):''}</small></div><span class="chev">›</span></button>`).join(''):`<div class="nost">이 달에 적은 복약 기록이 없어요. 약은 증상 기록 창에서 적어요.</div>`);
+    body=monthNav(c)+(D.length?D.map(d=>`<button class="ep-l" data-hdose="${esc(d.id)}"><b>${d.date.slice(5).replace('-','/')}<small>${d.time||''}</small></b><div class="bd"><div class="em">${esc(d.name)} · ${qtyU(d.qty,d.unit)}</div><small>${esc(d.links.map(l=>linkInfo(l).label).join(' · '))}${d.memo?' · '+esc(memoCut(d.memo,30)):''}</small></div><span class="chev">›</span></button>`).join(''):`<div class="nost">이 달에 적은 복약 기록이 없어요. 약은 증상 기록 창에서 적어요.</div>`);
   }
   if(c.tab==='drugs'){
     const V=health.drugs.filter(g=>!g.hidden).sort((x,y)=>x.name.localeCompare(y.name,'ko')), H=health.drugs.filter(g=>g.hidden);
